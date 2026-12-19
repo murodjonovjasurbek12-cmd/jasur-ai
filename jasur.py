@@ -505,6 +505,64 @@ def rasm_tushun(m):
     except Exception as e:
         bot.reply_to(m,"Rasmni ko'ra olmadim: "+str(e))
 
+
+# === GLOBAL QIDIRUV ===
+import html as _html
+from urllib.parse import unquote as _unquote
+
+def _toza(t):
+    t = re.sub(r"<[^>]+>", "", t)
+    return _html.unescape(t).strip()
+
+def internet_qidir(sorov, soni=5):
+    try:
+        r = requests.post("https://html.duckduckgo.com/html/",
+            data={"q": sorov},
+            headers={"User-Agent": "Mozilla/5.0"},
+            timeout=20)
+        havolalar = re.findall(r'class="result__a" href="([^"]+)"[^>]*>(.*?)</a>', r.text, re.S)
+        izohlar = re.findall(r'class="result__snippet"[^>]*>(.*?)</a>', r.text, re.S)
+        natija = []
+        for i, (url, sarlavha) in enumerate(havolalar[:soni]):
+            if "uddg=" in url:
+                url = _unquote(url.split("uddg=")[1].split("&")[0])
+            izoh = _toza(izohlar[i]) if i < len(izohlar) else ""
+            natija.append(f"{i+1}. {_toza(sarlavha)}\n{izoh}\n{url}")
+        return "\n\n".join(natija)
+    except Exception as e:
+        print("Qidiruv xato:", e)
+        return ""
+
+def qidiruv_sorovi(matn):
+    t = matn.strip()
+    past = t.lower()
+    belgilar = ["qidir ", "internetdan ", "internetda ", "topib ber ", "qidirib ber "]
+    for b in belgilar:
+        if past.startswith(b):
+            return t[len(b):].strip()
+    if "internetdan" in past or "qidirib" in past:
+        return t
+    return None
+
+def qidiruv_javob(m):
+    sorov = qidiruv_sorovi(m.text or "")
+    if not sorov:
+        return False
+    bot.send_chat_action(m.chat.id, "typing")
+    natija = internet_qidir(sorov)
+    if not natija:
+        bot.reply_to(m, "Internetdan topa olmadim, boshqacha yozib ko'r.")
+        return True
+    prompt = ("Quyidagi internet qidiruv natijalariga asoslanib savolga o'zbekcha, "
+              "aniq va qisqa javob ber. Oxirida manba havolalarini yoz. "
+              "Natijada yo'q narsani o'ylab topma.\n\n"
+              f"Savol: {sorov}\n\nNatijalar:\n{natija}")
+    sorov_list = [{"role": "user", "content": prompt}]
+    text = api_javob(sorov_list, m.chat.id) or gemini_javob(sorov_list, prompt, m.chat.id)
+    bot.reply_to(m, text or natija)
+    return True
+# === GLOBAL QIDIRUV TUGADI ===
+
 @bot.message_handler(func=lambda m: True)
 def javob(m):
     foydalanuvchi_yoz(m.chat.id)
