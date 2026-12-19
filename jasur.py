@@ -514,24 +514,68 @@ def _toza(t):
     t = re.sub(r"<[^>]+>", "", t)
     return _html.unescape(t).strip()
 
+
 def internet_qidir(sorov, soni=5):
+    sarlavha = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
+    # 1. Bing
+    try:
+        r = requests.get("https://www.bing.com/search",
+            params={"q": sorov}, headers=sarlavha, timeout=20)
+        bloklar = re.findall(r'<li class="b_algo".*?</li>', r.text, re.S)
+        natija = []
+        for blok in bloklar[:soni]:
+            a = re.search(r'<h2[^>]*><a[^>]+href="([^"]+)"[^>]*>(.*?)</a>', blok, re.S)
+            if not a:
+                continue
+            iz = re.search(r'<p[^>]*>(.*?)</p>', blok, re.S)
+            natija.append(f"{len(natija)+1}. {_toza(a.group(2))}
+{_toza(iz.group(1)) if iz else ''}
+{a.group(1)}")
+        if natija:
+            return "
+
+".join(natija)
+    except Exception as e:
+        print("Bing xato:", e)
+    # 2. DuckDuckGo
     try:
         r = requests.post("https://html.duckduckgo.com/html/",
-            data={"q": sorov},
-            headers={"User-Agent": "Mozilla/5.0"},
-            timeout=20)
+            data={"q": sorov}, headers=sarlavha, timeout=20)
         havolalar = re.findall(r'class="result__a" href="([^"]+)"[^>]*>(.*?)</a>', r.text, re.S)
         izohlar = re.findall(r'class="result__snippet"[^>]*>(.*?)</a>', r.text, re.S)
         natija = []
-        for i, (url, sarlavha) in enumerate(havolalar[:soni]):
+        for i, (url, sar) in enumerate(havolalar[:soni]):
             if "uddg=" in url:
                 url = _unquote(url.split("uddg=")[1].split("&")[0])
             izoh = _toza(izohlar[i]) if i < len(izohlar) else ""
-            natija.append(f"{i+1}. {_toza(sarlavha)}\n{izoh}\n{url}")
-        return "\n\n".join(natija)
+            natija.append(f"{i+1}. {_toza(sar)}
+{izoh}
+{url}")
+        return "
+
+".join(natija)
     except Exception as e:
         print("Qidiruv xato:", e)
         return ""
+
+def rasm_qidir(sorov, soni=3):
+    try:
+        r = requests.get("https://www.bing.com/images/search",
+            params={"q": sorov},
+            headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"},
+            timeout=20)
+        rasmlar = re.findall(r'murl&quot;:&quot;(.*?)&quot;', r.text)
+        toza = []
+        for x in rasmlar:
+            x = _html.unescape(x)
+            if x.startswith("http") and x not in toza:
+                toza.append(x)
+            if len(toza) >= soni:
+                break
+        return toza
+    except Exception as e:
+        print("Rasm xato:", e)
+        return []
 
 def qidiruv_sorovi(matn):
     t = matn.strip()
@@ -548,6 +592,18 @@ def qidiruv_javob(m):
     sorov = qidiruv_sorovi(m.text or "")
     if not sorov:
         return False
+    if "rasm" in sorov.lower() or "foto" in sorov.lower():
+        bot.send_chat_action(m.chat.id, "upload_photo")
+        rasmlar = rasm_qidir(sorov)
+        yuborildi = 0
+        for rasm in rasmlar:
+            try:
+                bot.send_photo(m.chat.id, rasm)
+                yuborildi += 1
+            except Exception:
+                pass
+        if yuborildi:
+            return True
     bot.send_chat_action(m.chat.id, "typing")
     natija = internet_qidir(sorov)
     if not natija:
