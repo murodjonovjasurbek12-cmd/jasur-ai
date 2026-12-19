@@ -578,6 +578,8 @@ def javob(m):
         else:
             yukla(m,tur,m.text)
         return
+    if qidiruv_javob(m):
+        return
     bot.send_chat_action(m.chat.id,'typing')
     if buyruq_sez(m):
         return
