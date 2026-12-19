@@ -570,6 +570,7 @@ def rasm_qidir(sorov, soni=3):
         print("Rasm xato:", e)
         return []
 
+
 def qidiruv_sorovi(matn):
     t = matn.strip()
     past = t.lower()
@@ -579,6 +580,17 @@ def qidiruv_sorovi(matn):
             return t[len(b):].strip()
     if "internetdan" in past or "qidirib" in past:
         return t
+    # Rasm haqida gap ketsa, buyruqsiz ham topadi
+    rasm_soz = ["rasm", "foto", "surat", "kartinka"]
+    sorash = ["yubor", "top", "ber", "ko'rsat", "korsat", "kerak", "tashla", "jo'nat", "jonat", "chiqar"]
+    if any(x in past for x in rasm_soz) and any(x in past for x in sorash):
+        sorov = past
+        for x in ["rasmini", "rasmni", "rasmi", "rasm", "fotosini", "foto", "suratini", "surat", "kartinka",
+                  "yuborib ber", "topib ber", "yubor", "top", "ber", "ko'rsat", "korsat",
+                  "kerak", "tashla", "jo'nat", "jonat", "chiqar", "iltimos", "menga", "qani"]:
+            sorov = sorov.replace(x, " ")
+        sorov = " ".join(sorov.split()).strip(" .,!?")
+        return (sorov + " rasm") if sorov else None
     return None
 
 def qidiruv_javob(m):
