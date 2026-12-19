@@ -94,9 +94,6 @@ def api_javob(tarix,chat_id):
             javob=_r.post(manzil,headers={"Authorization":"Bearer "+k[nom]},
                 json={"model":model,"messages":xabarlar},timeout=30)
             data=javob.json()
-        if "candidates" not in data:
-            bot.reply_to(m, "Gemini xato: " + str(data)[:400])
-            return
             text=data["choices"][0]["message"]["content"]
             if text:
                 return text
@@ -498,6 +495,9 @@ def rasm_tushun(m):
             {"inline_data":{"mime_type":"image/jpeg","data":base64.b64encode(rasm).decode()}}
           ]}]},timeout=60)
         data=javob.json()
+        if "candidates" not in data:
+            bot.reply_to(m, "Gemini xato: " + str(data)[:400])
+            return
         text=data["candidates"][0]["content"]["parts"][0]["text"]
         tarix=xotira.get(m.chat.id,[])
         tarix.append({"role":"user","content":"[Rasm yubordi] "+savol})
