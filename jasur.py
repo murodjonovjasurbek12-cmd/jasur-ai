@@ -489,7 +489,7 @@ def rasm_tushun(m):
         savol=m.caption or "Bu rasmda nima bor? O'zbek tilida batafsil aytib ber."
         kalit=globals().get('GEMINI_KEY') or globals().get('GEMINI_API_KEY') or globals().get('GOOGLE_API_KEY') or _os.environ.get('GEMINI_API_KEY','')
         javob=_r.post(
-          "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key="+kalit,
+          "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key="+kalit,
           json={"contents":[{"parts":[
             {"text":savol},
             {"inline_data":{"mime_type":"image/jpeg","data":base64.b64encode(rasm).decode()}}
