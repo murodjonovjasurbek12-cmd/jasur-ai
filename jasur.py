@@ -1,0 +1,601 @@
+import os
+
+import telebot
+from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton, ReplyKeyboardMarkup, KeyboardButton
+import requests
+TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN","")
+GEMINI_KEY = os.environ.get("GEMINI_KEY","")
+KALITLAR = {"groq": os.environ.get("GROQ_KEY",""), "cerebras": os.environ.get("CEREBRAS_KEY",""), "openrouter": os.environ.get("OPENROUTER_KEY","")}
+bot = telebot.TeleBot(TELEGRAM_TOKEN)
+
+try:
+    from flask import Flask
+    import threading
+    _app = Flask(__name__)
+    @_app.route("/")
+    def _home():
+        return "Jasur AI ishlayapti"
+    threading.Thread(target=lambda: _app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 10000))), daemon=True).start()
+except Exception as e:
+    print("Flask xato:", e)
+
+ADMIN_ID = 8247921841
+ASOS = "Sen Jasur AI san. Foydalanuvchi qaysi tilda yozsa o'sha tilda javob ber. Oldingi suhbatni eslab, mavzuni davom ettir. Agar seni kim yasagan deb so'rashsa: Meni Jasur Termux yordamida yasagan, deb javob ber. "
+REJIMLAR = {
+ "oddiy": ("🤖 Oddiy", "Universal yordamchi bo'l."),
+ "oqituvchi": ("🎓 O'qituvchi", "O'qituvchi bo'l. Sodda tushuntir, misol ber, oxirida tushundingmi deb so'ra."),
+ "dasturchi": ("💻 Dasturchi", "Dasturchi bo'l. Kodni tayyor yoz, xatoni topib tuzat, qisqa tushuntir."),
+ "dost": ("😊 Do'st", "Yaqin do'st bo'l. Erkin, samimiy, ozgina hazil bilan gaplash."),
+ "yozuvchi": ("✍️ Yozuvchi", "Yozuvchi bo'l. Insho, matn, xat, she'r chiroyli yozib ber."),
+ "tarjimon": ("🌐 Tarjimon", "Tarjimon bo'l. Yozilgan matnni so'ralgan tilga tarjima qil, ortiqcha gap yozma."),
+}
+
+import json, os
+def xotira_yukla():
+    try:
+        d=json.load(open('xotira.json'))
+        return {int(k):v for k,v in d.items()}
+    except Exception:
+        return {}
+def xotira_saqlash():
+    try:
+        json.dump(xotira,open('xotira.json','w'),ensure_ascii=False)
+    except Exception:
+        pass
+xotira=xotira_yukla()
+tanlangan={}
+
+kayfiyatlar={}
+def kayfiyat_sez(matn):
+    t=matn.lower()
+    royxat=[
+     ("xafa",["xafaman","yig'lagim","yomon bo'ldim","ko'nglim","dard","o'ldim","tushkun","😢","😭"]),
+     ("xursand",["xursandman","zo'r bo'ldi","yutdim","kulgi","baxtli","😂","🤣","😄"]),
+     ("jahl",["jahlim","asabim","g'azab","yoqmayapti","😡","🤬"]),
+     ("charchagan",["charchadim","uyqum","holsiz","dam ol","😴","🥱"]),
+     ("sevgi",["yaxshi ko'raman","sevaman","sog'indim","❤️","😍"]),
+    ]
+    for nom,sozlar in royxat:
+        if any(x in t for x in sozlar):
+            return nom
+    return None
+KAYFIYAT_GAP={
+ "xafa":" Foydalanuvchi xafa ko'rinyapti. Yupatib, mehribon, sekin gapir. Darrov maslahat berma, avval tingla.",
+ "xursand":" Foydalanuvchi xursand. Birga xursand bo'l, quvnoq gapir.",
+ "jahl":" Foydalanuvchining jahli chiqyapti. Tinch, muloyim gapir, bahslashma.",
+ "charchagan":" Foydalanuvchi charchagan. Qisqa, yengil javob ber, dam olishni ayt.",
+ "sevgi":" Foydalanuvchi samimiy kayfiyatda. Iliq va samimiy javob ber.",
+}
+def system_matn(chat_id):
+    return ASOS + REJIMLAR[tanlangan.get(chat_id,"oddiy")][1] + KAYFIYAT_GAP.get(kayfiyatlar.get(chat_id),"")
+PROVAYDERLAR=[
+ ("groq","https://api.groq.com/openai/v1/chat/completions",["openai/gpt-oss-120b","openai/gpt-oss-20b"]),
+ ("cerebras","https://api.cerebras.ai/v1/chat/completions",["llama-3.3-70b","llama3.1-8b"]),
+ ("openrouter","https://openrouter.ai/api/v1/chat/completions",["~recursive/flint-latest:free","~recursive/flint-latest:free"]),
+]
+def kalitlar():
+    try:
+        return _json.load(open('kalitlar.json'))
+    except Exception:
+        return {}
+def api_javob(tarix,chat_id):
+    import requests as _r
+    k=kalitlar()
+    tizimlar=[
+     ("groq","https://api.groq.com/openai/v1/chat/completions","openai/gpt-oss-120b"),
+     ("cerebras","https://api.cerebras.ai/v1/chat/completions","llama-3.3-70b"),
+     ("openrouter","https://openrouter.ai/api/v1/chat/completions","~recursive/flint-latest:free"),
+    ]
+    xabarlar=[{"role":"system","content":system_matn(chat_id)}]+tarix[-20:]
+    for nom,manzil,model in tizimlar:
+        if not k.get(nom):
+            continue
+        try:
+            javob=_r.post(manzil,headers={"Authorization":"Bearer "+k[nom]},
+                json={"model":model,"messages":xabarlar},timeout=30)
+            data=javob.json()
+            text=data["choices"][0]["message"]["content"]
+            if text:
+                return text
+        except Exception:
+            continue
+    return None
+def gemini_javob(tarix,matn,chat_id):
+    gt=[{"role":"model" if x["role"]=="assistant" else "user","parts":[{"text":x["content"]}]} for x in tarix]
+    kerak=any(x in matn.lower() for x in ["internet","bugun","kurs","ob-havo","ob havo","yangilik","narx"])
+    for model in ["gemini-3.5-flash-lite","gemini-2.5-flash-lite","gemini-2.5-flash"]:
+        try:
+            body={"systemInstruction":{"parts":[{"text":system_matn(chat_id)}]},"contents":gt}
+            if kerak: body["tools"]=[{"google_search":{}}]
+            r=requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",headers={"x-goog-api-key":GEMINI_KEY,"Content-Type":"application/json"},json=body,timeout=60)
+            data=r.json()
+            if "candidates" in data:
+                return data["candidates"][0]["content"]["parts"][0]["text"]
+        except Exception: pass
+    return None
+
+# === MAJBURIY OBUNA ===
+MAJBURIY_KANALLAR = ["@negativsiz"]
+
+def obuna_bolganmi(user_id):
+    for kanal in MAJBURIY_KANALLAR:
+        try:
+            st = bot.get_chat_member(kanal, user_id).status
+            if st not in ["member", "administrator", "creator"]:
+                return False
+        except Exception as e:
+            print("Obuna xato:", kanal, e)
+            return False
+    return True
+
+def obuna_sora(chat_id):
+    kb = InlineKeyboardMarkup()
+    for i, kanal in enumerate(MAJBURIY_KANALLAR, 1):
+        kb.add(InlineKeyboardButton(f"{i}-kanalga obuna bolish", url=f"https://t.me/{kanal[1:]}"))
+    kb.add(InlineKeyboardButton("✅ Tekshirish", callback_data="tekshir_obuna"))
+    bot.send_message(chat_id, "Botdan foydalanish uchun avval kanallarga obuna boling:", reply_markup=kb)
+
+@bot.callback_query_handler(func=lambda c: c.data == "tekshir_obuna")
+def tekshir_obuna(c):
+    if obuna_bolganmi(c.from_user.id):
+        bot.answer_callback_query(c.id, "Rahmat!")
+        bot.edit_message_text("Rahmat! Endi /start ni bosing", c.message.chat.id, c.message.message_id)
+    else:
+        bot.answer_callback_query(c.id, "Hali obuna bolmagansiz!", show_alert=True)
+
+@bot.message_handler(func=lambda m: not obuna_bolganmi(m.from_user.id))
+def obunasizlarni_tos(m):
+    obuna_sora(m.chat.id)
+# === MAJBURIY OBUNA TUGADI ===
+
+@bot.message_handler(commands=['start'])
+def start(m):
+    foydalanuvchi_yoz(m.chat.id)
+    xotira[m.chat.id]=[]
+    bot.reply_to(m,"Salom! Men Jasur AI man. Savol yozing yoki tugmadan tanlang 👇",reply_markup=menyu())
+@bot.message_handler(commands=['clear'])
+def clear(m):
+    xotira[m.chat.id]=[]
+    bot.reply_to(m,"Xotira tozalandi.")
+@bot.message_handler(commands=['rejim'])
+def rejim(m):
+    kb=InlineKeyboardMarkup(row_width=2)
+    kb.add(*[InlineKeyboardButton(nom,callback_data="rejim_"+k) for k,(nom,_) in REJIMLAR.items()])
+    bot.send_message(m.chat.id,"Qaysi rejimda gaplashamiz?",reply_markup=kb)
+@bot.callback_query_handler(func=lambda c: c.data.startswith("rejim_"))
+def rejim_tanla(c):
+    k=c.data[6:]
+    tanlangan[c.message.chat.id]=k
+    xotira[c.message.chat.id]=[]
+    bot.answer_callback_query(c.id,REJIMLAR[k][0])
+    bot.send_message(c.message.chat.id,"Bo'ldi, endi men "+REJIMLAR[k][0]+" rejimindaman. Yozing.")
+
+kutilyapti={}
+@bot.message_handler(commands=['insho','referat'])
+def insho_cmd(m):
+    qism=m.text.split(maxsplit=1)
+    tur='insho' if m.text.startswith('/insho') else 'referat'
+    if len(qism)<2:
+        kutilyapti[m.chat.id]=tur
+        bot.reply_to(m,"Mavzuni yozing. Masalan: Tabiatni asrash")
+        return
+    insho_yoz(m,tur,qism[1])
+def insho_yoz(m,tur,mavzu):
+    bot.send_chat_action(m.chat.id,'typing')
+    bot.reply_to(m,tur.capitalize()+" yozilyapti, biroz kuting...")
+    prompt=f"Menga '{mavzu}' mavzusida o'zbek tilida {tur} yozib ber. Tuzilishi: sarlavha, kirish, asosiy qism (3-4 xatboshi), xulosa. Maktab o'quvchisi darajasida, sodda va chiroyli yoz. Uzunligi taxminan 300-400 so'z bo'lsin."
+    tarix=[{"role":"user","content":prompt}]
+    text=api_javob(tarix,m.chat.id) or gemini_javob(tarix,prompt,m.chat.id)
+    if not text:
+        bot.reply_to(m,"Hozir barcha API limitlari tugagan. Biroz kutib yana yozing.")
+        return
+    for i in range(0,len(text),4000):
+        bot.send_message(m.chat.id,text[i:i+4000])
+
+
+import os, subprocess, glob
+@bot.message_handler(commands=['musiqa'])
+def yukla_cmd(m):
+    qism=m.text.split(maxsplit=1)
+    if len(qism)<2:
+        bot.reply_to(m,"Havola yoki nom yozing. Masalan:\n/video https://...\n/musiqa qo'shiq nomi")
+        return
+    tur='video' if m.text.startswith('/video') else 'musiqa'
+    yukla(m,tur,qism[1].strip())
+def yukla(m,tur,sorov):
+    bot.reply_to(m,"Yuklanyapti, biroz kuting...")
+    bot.send_chat_action(m.chat.id,'upload_document')
+    manba=sorov if sorov.startswith('http') else 'ytsearch1:'+sorov
+    for f in glob.glob('yuklangan.*'):
+        os.remove(f)
+    if tur=='video':
+        cmd=['yt-dlp','-f','best[height<=480][ext=mp4]/best[height<=480]/best','--max-filesize','49M','-o','yuklangan.%(ext)s',manba]
+    else:
+        cmd=['yt-dlp','-x','--audio-format','mp3','--max-filesize','49M','-o','yuklangan.%(ext)s',manba]
+    try:
+        natija=subprocess.run(cmd,capture_output=True,text=True,timeout=300)
+        fayllar=glob.glob('yuklangan.*')
+        if not fayllar:
+            bot.reply_to(m,"Yuklab bo'lmadi. Havola xato, video katta (50 MB dan oshiq) yoki sayt ruxsat bermadi.")
+            return
+        fayl=fayllar[0]
+        with open(fayl,'rb') as f:
+            if tur=='video':
+                bot.send_video(m.chat.id,f)
+            else:
+                bot.send_audio(m.chat.id,f)
+        os.remove(fayl)
+    except Exception as e:
+        bot.reply_to(m,"Xatolik: "+str(e))
+
+
+# Tugmali menyu
+def menyu():
+    kb=ReplyKeyboardMarkup(resize_keyboard=True)
+    kb.row(KeyboardButton("🎓 Rejimlar"),KeyboardButton("🎵 Musiqa"))
+    kb.row(KeyboardButton("🎲 Zerikdim"))
+    kb.row(KeyboardButton("📊 Bot haqida"),KeyboardButton("🧹 Xotirani tozalash"))
+    kb.row(KeyboardButton("❓ Yordam"))
+    return kb
+@bot.message_handler(commands=['menu','menyu'])
+def menyu_cmd(m):
+    bot.send_message(m.chat.id,"Tanlang 👇",reply_markup=menyu())
+@bot.message_handler(func=lambda m: m.text in ["🎓 Rejimlar","✍️ Insho","📚 Referat","🎵 Musiqa","🧹 Xotirani tozalash","❓ Yordam","🧠 Uy vazifasi","⏰ Eslatma"])
+def tugma(m):
+    if m.text=="🎓 Rejimlar":
+        rejim(m)
+    elif m.text=="✍️ Insho":
+        kutilyapti[m.chat.id]='insho'
+        bot.reply_to(m,"Insho mavzusini yozing. Masalan: Tabiatni asrash")
+    elif m.text=="📚 Referat":
+        kutilyapti[m.chat.id]='referat'
+        bot.reply_to(m,"Referat mavzusini yozing. Masalan: Amir Temur")
+    elif m.text=="🎵 Musiqa":
+        kutilyapti[m.chat.id]='musiqa'
+        bot.reply_to(m,"Qo'shiq nomini yoki havolasini yozing")
+    elif m.text=="🧹 Xotirani tozalash":
+        xotira[m.chat.id]=[]
+        bot.reply_to(m,"Xotira tozalandi. Yangi mavzu boshlaymiz.",reply_markup=menyu())
+    elif m.text=="🧠 Uy vazifasi":
+        kutilyapti[m.chat.id]='vazifa'
+        bot.reply_to(m,"Masalani yozing. Masalan: 25x4+10 nechiga teng? Yoki mavzuni yozing.")
+    elif m.text=="⏰ Eslatma":
+        kutilyapti[m.chat.id]='eslatma'
+        bot.reply_to(m,"Qachon va nimani eslatay?\nMasalan:\n10 daqiqa dars qilish\n21:30 dorini ichish")
+    elif m.text=="🎲 Zerikdim":
+        savol_yubor(m)
+    elif m.text=="❓ Yordam":
+        bot.reply_to(m,"Men Jasur AI man.\n\nPastdagi tugmalardan tanlang yoki oddiy savol yozing, javob beraman.",reply_markup=menyu())
+
+
+import threading, time as vaqt_modul
+from datetime import datetime, timedelta
+def vazifa_yech(m,matn):
+    bot.send_chat_action(m.chat.id,'typing')
+    prompt="Quyidagi uy vazifasini yechib ber: "+matn+"\nJavobni bosqichma-bosqich, sodda tushuntirib yoz. Oxirida yakuniy javobni alohida yoz."
+    tarix=[{"role":"user","content":prompt}]
+    text=api_javob(tarix,m.chat.id) or gemini_javob(tarix,prompt,m.chat.id)
+    bot.reply_to(m,text or "Hozir barcha API limitlari tugagan. Biroz kutib yana yozing.")
+def eslatma_qoy(m,matn):
+    qismlar=matn.strip().split(maxsplit=2)
+    sekund=None
+    xabar=matn
+    try:
+        if len(qismlar)>=3 and qismlar[1].lower().startswith('daqiqa'):
+            sekund=int(qismlar[0])*60
+            xabar=qismlar[2]
+        elif ':' in qismlar[0]:
+            soat,daqiqa=map(int,qismlar[0].split(':'))
+            hozir=datetime.now()
+            nishon=hozir.replace(hour=soat,minute=daqiqa,second=0)
+            if nishon<=hozir:
+                nishon+=timedelta(days=1)
+            sekund=(nishon-hozir).total_seconds()
+            xabar=matn.split(maxsplit=1)[1]
+    except Exception:
+        sekund=None
+    if not sekund:
+        bot.reply_to(m,"Tushunmadim. Shunday yozing:\n10 daqiqa dars qilish\nyoki\n21:30 dorini ichish")
+        return
+    chat_id=m.chat.id
+    def yubor():
+        bot.send_message(chat_id,"⏰ Eslatma: "+xabar)
+    threading.Timer(sekund,yubor).start()
+    bot.reply_to(m,"Bo'ldi, eslataman: "+xabar)
+
+
+@bot.message_handler(commands=['id'])
+def id_cmd(m):
+    bot.reply_to(m,"Sizning ID: "+str(m.from_user.id))
+def admin_xabar(m,matn):
+    if ADMIN_ID and m.from_user.id!=ADMIN_ID:
+        try:
+            ism=m.from_user.first_name or ""
+            user="@"+m.from_user.username if m.from_user.username else "username yoq"
+            bot.send_message(ADMIN_ID,f"📩 Yangi savol\n👤 {ism} ({user})\n🆔 {m.from_user.id}\n💬 {matn}")
+        except Exception:
+            pass
+
+
+from kanal2 import setup_kanal
+def ask_ai(prompt):
+    tarix = [{"role": "user", "content": prompt}]
+    return api_javob(tarix, ADMIN_ID) or gemini_javob(tarix, prompt, ADMIN_ID) or "Davom et, taslim bolma! #motivatsiya #negativsiz"
+setup_kanal(bot, ask_ai, ADMIN_ID)
+
+
+def kitob_yoz(m):
+    bot.reply_to(m,"Kitobingiz yozilyapti, biroz kuting...")
+    tarix=xotira.get(m.chat.id,[])
+    gaplar="\n".join([x["content"] for x in tarix if x["role"]=="user"][-50:])
+    if not gaplar:
+        bot.reply_to(m,"Hali suhbat kam. Avval men bilan gaplashing, keyin kitob yozaman.")
+        return
+    prompt="Quyida foydalanuvchi yozgan gaplar bor:\n"+gaplar+"\n\nShular asosida u haqida o'zbek tilida chiroyli hikoya-kitob yoz. Sarlavha qo'y. Boblarga bo'l: 1-bob, 2-bob, 3-bob. Yaxshi tomonlarini yoz, o'ylab topilgan yolg'on yozma, faqat gaplardan bilinganini yoz."
+    sorov=[{"role":"user","content":prompt}]
+    text=api_javob(sorov,m.chat.id) or gemini_javob(sorov,prompt,m.chat.id)
+    if not text:
+        bot.reply_to(m,"Hozir barcha API limitlari tugagan. Biroz kutib yana yozing.")
+        return
+    try:
+        from reportlab.lib.pagesizes import A4
+        from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
+        from reportlab.lib.styles import ParagraphStyle
+        from reportlab.lib.units import cm
+        import html
+        uslub=ParagraphStyle('matn',fontName='Helvetica',fontSize=12,leading=18)
+        sarlavha=ParagraphStyle('sar',fontName='Helvetica-Bold',fontSize=18,leading=24,alignment=1)
+        bolaklar=[Paragraph("Jasur AI kitobi",sarlavha),Spacer(1,1*cm)]
+        for qator in text.split("\n"):
+            if qator.strip():
+                bolaklar.append(Paragraph(html.escape(qator.strip()),uslub))
+                bolaklar.append(Spacer(1,0.3*cm))
+        SimpleDocTemplate("kitob.pdf",pagesize=A4).build(bolaklar)
+        with open("kitob.pdf","rb") as f:
+            bot.send_document(m.chat.id,f,caption="📖 Siz haqingizdagi kitob tayyor")
+    except Exception as e:
+        bot.reply_to(m,"PDF yasab bo'lmadi: "+str(e))
+
+
+import random as _random
+SAVOLLAR=[
+ "Agar bir kun ko'rinmas bo'lib qolsang, birinchi nima qilarding?",
+ "Pul cheksiz bo'lsa, birinchi nima sotib olarding?",
+ "Qaysi hayvon bo'lishni xohlarding, nega?",
+ "O'tmishga qaytsang, qaysi yilga borarding?",
+ "Eng kulgili voqeang nima bo'lgan?",
+ "Agar uchishni bilsang, qayerga ucharding?",
+ "Bir kun prezident bo'lsang, birinchi buyrug'ing nima bo'lardi?",
+ "Qaysi ovqatni umrbod yeyishing mumkin?",
+ "Do'sting bilan eng esda qolgan kuning qaysi?",
+ "Agar vaqtni to'xtatsang, nima qilarding?",
+ "Qaysi super kuchni xohlarding?",
+ "Eng katta orzung nima?",
+ "Bolaligingdagi eng yaxshi xotirang nima?",
+ "Agar oyga borsang, kimni olib borarding?",
+ "Qaysi qo'shiqni eshitsang kayfiyating ko'tariladi?",
+ "Bir million so'm topsang, nima qilarding?",
+ "Qaysi shaharda yashashni xohlarding?",
+ "Agar hayvonlar gapirsa, birinchi qaysi hayvon bilan gaplasharding?",
+ "Eng qo'rqinchli tushing nima bo'lgan?",
+ "Qaysi kasbni sinab ko'rishni xohlarding?",
+]
+def savol_yubor(m):
+    savol=_random.choice(SAVOLLAR)
+    tarix=xotira.get(m.chat.id,[])
+    tarix.append({"role":"assistant","content":savol})
+    xotira[m.chat.id]=tarix[-100:]
+    xotira_saqlash()
+    bot.reply_to(m,"🎲 "+savol)
+
+
+@bot.message_handler(func=lambda m: m.text=='🎲 Zerikdim')
+def zerikdim_tugma(m):
+    savol_yubor(m)
+
+
+def ai_yoz(m,prompt):
+    bot.send_chat_action(m.chat.id,'typing')
+    sorov=[{"role":"user","content":prompt}]
+    text=api_javob(sorov,m.chat.id) or gemini_javob(sorov,prompt,m.chat.id)
+    bot.reply_to(m,text or "Hozir barcha API limitlari tugagan. Biroz kutib yana yozing.")
+YANA_TUGMALAR=[
+ ("📚 Kitob maslahati","kitob"),
+ ("🍔 Ovqat tanlash","yana_ovqat"),
+ ("💡 Kun g'oyasi","yana_goya"),("🗣 Til o'rgatish","yana_til"),
+ ("✍️ She'r yozish","yana_sher"),("🎨 Rang tanlash","yana_rang"),
+ ("🏠 Uy ishlari rejasi","yana_uy"),("🧩 Mantiq masalasi","yana_mantiq"),
+]
+@bot.callback_query_handler(func=lambda c: c.data.startswith("yana_"))
+def yana_tanla(c):
+    m=c.message
+    tur=c.data[5:]
+    bot.answer_callback_query(c.id)
+    sorovlar={
+     "kitob":("kitob_maslahat","Qanaqa kitob xohlaysiz? Masalan: sarguzasht, sevgi, ilmiy"),
+     "ovqat":("ovqat","Uyda nimalar bor? Yoki shunchaki 'tanla' deb yozing"),
+     "sher":("sher","Kimning ismidan she'r yozay? Ismni yozing"),
+     "rang":("rang","Nima uchun rang kerak? Masalan: kiyim, rasm, xona"),
+     "uy":("uy_reja","Bugun qanday ishlaringiz bor? Yozing, tartiblab beraman"),
+    }
+    if tur=="mantiq":
+        mantiq_ber(m)
+    elif tur=="goya":
+        ai_yoz(m,"Menga bugun uchun bitta yangi, qiziq va foydali g'oya ber. Qisqa tushuntir.")
+    elif tur=="til":
+        kutilyapti[m.chat.id]='til'
+        bot.send_message(m.chat.id,"Inglizcha mashq boshlaymiz. Men inglizcha yozaman, siz javob berasiz. Tayyor bo'lsangiz 'boshladik' deb yozing.")
+    elif tur in sorovlar:
+        kutilyapti[m.chat.id]=sorovlar[tur][0]
+        bot.send_message(m.chat.id,sorovlar[tur][1])
+def yana_javob(m,tur,matn):
+    promptlar={
+     "kitob_maslahat":f"Men {matn} kitob xohlayman. Menga 3 ta kitob ayt. Faqat nomini ozini yoz, har birini yangi qatordan raqam bilan, tushuntirma.",
+     "ovqat":f"Uyda bor narsalar: {matn}. Nima ovqat qilishni tanlab ber, retseptini qisqa yoz.",
+     "sher":f"{matn} ismiga chiroyli she'r yozib ber.",
+     "rang":f"{matn} uchun rang uyg'unligini maslahat ber, qaysi ranglar birga chiroyli bo'ladi.",
+     "uy_reja":f"Bugungi ishlarim: {matn}. Shularni tartiblab, reja qilib ber.",
+     "til":f"Inglizcha o'rgatuvchi bo'l. Foydalanuvchi yozdi: {matn}. Inglizcha javob ber, xatosi bo'lsa tuzat, keyingi savolni ber.",
+    }
+    ai_yoz(m,promptlar[tur])
+
+
+mantiqlar={}
+def mantiq_ber(m):
+    bot.send_chat_action(m.chat.id,'typing')
+    prompt="Menga bitta qiziq mantiq masalasi ber. Faqat masalani yoz, javobini yozma. O'zbek tilida bo'lsin."
+    sorov=[{"role":"user","content":prompt}]
+    text=api_javob(sorov,m.chat.id) or gemini_javob(sorov,prompt,m.chat.id)
+    if not text:
+        bot.reply_to(m,"Hozir barcha API limitlari tugagan.")
+        return
+    mantiqlar[m.chat.id]=text
+    kutilyapti[m.chat.id]='mantiq_javob'
+    bot.reply_to(m,"🧩 "+text+"\n\nJavobingizni yozing 👇")
+def mantiq_tekshir(m,javob):
+    masala=mantiqlar.get(m.chat.id,"")
+    prompt=f"Masala: {masala}\nFoydalanuvchi javobi: {javob}\nJavob to'g'rimi? To'g'ri bo'lsa tabrikla, xato bo'lsa to'g'ri javobni tushuntirib ayt."
+    ai_yoz(m,prompt)
+
+
+def buyruq_sez(m):
+    t=m.text.lower().strip()
+    bosh=" ".join(t.split()[:3])
+    if 'insho' in bosh:
+        mavzu=m.text.replace('insho','').replace('Insho','').replace('yoz','').strip() or m.text
+        insho_yoz(m,'insho',mavzu)
+        return True
+    if 'referat' in bosh:
+        mavzu=m.text.replace('referat','').replace('Referat','').replace('yoz','').strip() or m.text
+        insho_yoz(m,'referat',mavzu)
+        return True
+    if 'uy vazifa' in bosh or 'masalani yech' in bosh:
+        vazifa_yech(m,m.text)
+        return True
+    if 'eslat' in t:
+        eslatma_qoy(m,m.text.replace('eslat','').replace('Eslat','').strip())
+        return True
+    return False
+
+
+@bot.message_handler(content_types=['photo'])
+def rasm_tushun(m):
+    foydalanuvchi_yoz(m.chat.id)
+    bot.send_chat_action(m.chat.id,'typing')
+    try:
+        import base64, requests as _r, os as _os
+        fayl=bot.get_file(m.photo[-1].file_id)
+        rasm=bot.download_file(fayl.file_path)
+        savol=m.caption or "Bu rasmda nima bor? O'zbek tilida batafsil aytib ber."
+        kalit=globals().get('GEMINI_KEY') or globals().get('GEMINI_API_KEY') or globals().get('GOOGLE_API_KEY') or _os.environ.get('GEMINI_API_KEY','')
+        javob=_r.post(
+          "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key="+kalit,
+          json={"contents":[{"parts":[
+            {"text":savol},
+            {"inline_data":{"mime_type":"image/jpeg","data":base64.b64encode(rasm).decode()}}
+          ]}]},timeout=60)
+        data=javob.json()
+        text=data["candidates"][0]["content"]["parts"][0]["text"]
+        tarix=xotira.get(m.chat.id,[])
+        tarix.append({"role":"user","content":"[Rasm yubordi] "+savol})
+        tarix.append({"role":"assistant","content":text})
+        xotira[m.chat.id]=tarix[-100:]
+        xotira_saqlash()
+        bot.reply_to(m,text)
+    except Exception as e:
+        bot.reply_to(m,"Rasmni ko'ra olmadim: "+str(e))
+
+@bot.message_handler(func=lambda m: True)
+def javob(m):
+    foydalanuvchi_yoz(m.chat.id)
+    admin_xabar(m,m.text)
+    if m.chat.id in kutilyapti:
+        tur=kutilyapti.pop(m.chat.id)
+        if tur in ('insho','referat'):
+            insho_yoz(m,tur,m.text)
+        elif tur=='vazifa':
+            vazifa_yech(m,m.text)
+        elif tur=='eslatma':
+            eslatma_qoy(m,m.text)
+        else:
+            yukla(m,tur,m.text)
+        return
+    bot.send_chat_action(m.chat.id,'typing')
+    if buyruq_sez(m):
+        return
+    sezildi=kayfiyat_sez(m.text)
+    if sezildi:
+        kayfiyatlar[m.chat.id]=sezildi
+    tarix=xotira.get(m.chat.id,[])
+    tarix.append({"role":"user","content":m.text})
+    tarix=tarix[-100:]
+    text=api_javob(tarix,m.chat.id) or gemini_javob(tarix,m.text,m.chat.id)
+    if not text:
+        bot.reply_to(m,"Hozir barcha API limitlari tugagan. Biroz kutib yana yozing.")
+        return
+    tarix.append({"role":"assistant","content":text})
+    xotira[m.chat.id]=tarix[-100:]
+    xotira_saqlash()
+    bot.reply_to(m,text)
+
+import os, sys, threading, time as _t
+def avto_yangilanish():
+    eski=os.path.getmtime('jasur.py')
+    while True:
+        _t.sleep(3)
+        try:
+            yangi_vaqt=os.path.getmtime('jasur.py')
+            if yangi_vaqt!=eski:
+                _t.sleep(2)
+                os.execv(sys.executable,[sys.executable,'jasur.py'])
+        except Exception:
+            pass
+threading.Thread(target=avto_yangilanish,daemon=True).start()
+
+
+import json as _json
+def foydalanuvchi_yoz(chat_id):
+    try:
+        try:
+            royxat=_json.load(open('foydalanuvchilar.json'))
+        except Exception:
+            royxat=[]
+        if chat_id not in royxat:
+            royxat.append(chat_id)
+            _json.dump(royxat,open('foydalanuvchilar.json','w'))
+    except Exception:
+        pass
+def hamma_foydalanuvchi():
+    try:
+        return set(_json.load(open('foydalanuvchilar.json')))
+    except Exception:
+        return set()
+def yangilanish_xabari():
+    import time as _t, os
+    _t.sleep(3)
+    try:
+        vaqt=str(os.path.getmtime('jasur.py'))
+        eski=open('yangilanish.txt').read().strip() if os.path.exists('yangilanish.txt') else ""
+        if vaqt==eski:
+            return
+        open('yangilanish.txt','w').write(vaqt)
+        try:
+            v=int(open('versiya.txt').read().strip())+1
+        except Exception:
+            v=1
+        open('versiya.txt','w').write(str(v))
+        xabar="🔄 Yangilanish v1."+str(v)
+        odamlar=set(xotira.keys()) | hamma_foydalanuvchi()
+        if ADMIN_ID:
+            odamlar.add(ADMIN_ID)
+        for chat_id in odamlar:
+            try:
+                bot.send_message(chat_id,xabar,reply_markup=menyu())
+            except Exception:
+                pass
+    except Exception:
+        pass
+threading.Thread(target=yangilanish_xabari,daemon=True).start()
+print("Jasur AI ishga tushdi...")
+bot.infinity_polling()
+
