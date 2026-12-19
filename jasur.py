@@ -516,6 +516,7 @@ def _toza(t):
 
 
 def internet_qidir(sorov, soni=5):
+    NL=chr(10)
     sarlavha = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
     # 1. Bing
     try:
@@ -528,13 +529,9 @@ def internet_qidir(sorov, soni=5):
             if not a:
                 continue
             iz = re.search(r'<p[^>]*>(.*?)</p>', blok, re.S)
-            natija.append(f"{len(natija)+1}. {_toza(a.group(2))}
-{_toza(iz.group(1)) if iz else ''}
-{a.group(1)}")
+            natija.append(str(len(natija)+1) + ". " + _toza(a.group(2)) + NL + (_toza(iz.group(1)) if iz else "") + NL + a.group(1))
         if natija:
-            return "
-
-".join(natija)
+            return (NL+NL).join(natija)
     except Exception as e:
         print("Bing xato:", e)
     # 2. DuckDuckGo
@@ -548,12 +545,8 @@ def internet_qidir(sorov, soni=5):
             if "uddg=" in url:
                 url = _unquote(url.split("uddg=")[1].split("&")[0])
             izoh = _toza(izohlar[i]) if i < len(izohlar) else ""
-            natija.append(f"{i+1}. {_toza(sar)}
-{izoh}
-{url}")
-        return "
-
-".join(natija)
+            natija.append(str(i+1) + ". " + _toza(sar) + NL + izoh + NL + url)
+        return (NL+NL).join(natija)
     except Exception as e:
         print("Qidiruv xato:", e)
         return ""
