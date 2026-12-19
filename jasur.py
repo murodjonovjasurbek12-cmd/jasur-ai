@@ -94,6 +94,9 @@ def api_javob(tarix,chat_id):
             javob=_r.post(manzil,headers={"Authorization":"Bearer "+k[nom]},
                 json={"model":model,"messages":xabarlar},timeout=30)
             data=javob.json()
+        if "candidates" not in data:
+            bot.reply_to(m, "Gemini xato: " + str(data)[:400])
+            return
             text=data["choices"][0]["message"]["content"]
             if text:
                 return text
@@ -489,7 +492,7 @@ def rasm_tushun(m):
         savol=m.caption or "Bu rasmda nima bor? O'zbek tilida batafsil aytib ber."
         kalit=globals().get('GEMINI_KEY') or globals().get('GEMINI_API_KEY') or globals().get('GOOGLE_API_KEY') or _os.environ.get('GEMINI_API_KEY','')
         javob=_r.post(
-          "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key="+kalit,
+          "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key="+kalit,
           json={"contents":[{"parts":[
             {"text":savol},
             {"inline_data":{"mime_type":"image/jpeg","data":base64.b64encode(rasm).decode()}}
