@@ -551,25 +551,48 @@ def internet_qidir(sorov, soni=5):
         print("Qidiruv xato:", e)
         return ""
 
-def rasm_qidir(sorov, soni=3):
-    try:
-        r = requests.get("https://www.bing.com/images/search",
-            params={"q": sorov},
-            headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"},
-            timeout=20)
-        rasmlar = re.findall(r'murl&quot;:&quot;(.*?)&quot;', r.text)
-        toza = []
-        for x in rasmlar:
-            x = _html.unescape(x)
-            if x.startswith("http") and x not in toza:
-                toza.append(x)
-            if len(toza) >= soni:
-                break
-        return toza
-    except Exception as e:
-        print("Rasm xato:", e)
-        return []
 
+def rasm_qidir(sorov, soni=3):
+    toza_sorov = sorov.replace(" rasm", "").strip()
+    sarlavha = {"User-Agent": "JasurAI/1.0"}
+    # 1. Openverse
+    try:
+        r = requests.get("https://api.openverse.org/v1/images/",
+            params={"q": toza_sorov, "page_size": 10},
+            headers=sarlavha, timeout=20)
+        natija = []
+        for x in r.json().get("results", []):
+            url = x.get("url")
+            if url and url.startswith("http"):
+                natija.append(url)
+            if len(natija) >= soni:
+                break
+        if natija:
+            return natija
+    except Exception as e:
+        print("Openverse xato:", e)
+    # 2. Wikimedia
+    try:
+        r = requests.get("https://commons.wikimedia.org/w/api.php",
+            params={"action": "query", "generator": "search",
+                    "gsrsearch": toza_sorov + " filetype:bitmap",
+                    "gsrnamespace": 6, "gsrlimit": 10,
+                    "prop": "imageinfo", "iiprop": "url", "iiurlwidth": 800,
+                    "format": "json"},
+            headers=sarlavha, timeout=20)
+        sahifalar = r.json().get("query", {}).get("pages", {})
+        natija = []
+        for x in sahifalar.values():
+            info = x.get("imageinfo", [{}])[0]
+            url = info.get("thumburl") or info.get("url")
+            if url:
+                natija.append(url)
+            if len(natija) >= soni:
+                break
+        return natija
+    except Exception as e:
+        print("Wikimedia xato:", e)
+        return []
 
 def qidiruv_sorovi(matn):
     t = matn.strip()
