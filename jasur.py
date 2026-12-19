@@ -626,10 +626,15 @@ def qidiruv_javob(m):
         yuborildi = 0
         for rasm in rasmlar:
             try:
-                bot.send_photo(m.chat.id, rasm)
-                yuborildi += 1
-            except Exception:
-                pass
+                javob_r = requests.get(rasm, headers={"User-Agent": "Mozilla/5.0"}, timeout=20)
+                if javob_r.ok and len(javob_r.content) > 5000:
+                    from io import BytesIO
+                    fayl = BytesIO(javob_r.content)
+                    fayl.name = "rasm.jpg"
+                    bot.send_photo(m.chat.id, fayl)
+                    yuborildi += 1
+            except Exception as e:
+                print("Rasm yuborish xato:", e)
         if yuborildi:
             return True
     bot.send_chat_action(m.chat.id, "typing")
