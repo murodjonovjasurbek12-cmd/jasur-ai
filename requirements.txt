@@ -3,3 +3,4 @@ requests
 Flask
 edge-tts
 APScheduler
+yt-dlp
