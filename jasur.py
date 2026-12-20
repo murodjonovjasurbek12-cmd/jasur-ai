@@ -583,8 +583,20 @@ def _toza(t):
 
 
 
+
+def _xavfsiz_api(tarix, chat_id):
+    try:
+        return api_javob(tarix, chat_id)
+    except Exception as e:
+        print("API xato:", e)
+        return None
+
 def internet_qidir(sorov, soni=5, chat_id=None):
-    natija = _qidir_asosiy(sorov, soni)
+    try:
+        natija = _qidir_asosiy(sorov, soni)
+    except Exception as e:
+        print("Qidiruv xato:", e)
+        natija = ""
     if natija:
         return natija
     # AI yordamida so'rovni yaxshilaymiz
@@ -592,7 +604,7 @@ def internet_qidir(sorov, soni=5, chat_id=None):
         prompt = ("Quyidagi savol uchun internet qidiruviga mos 3-6 ta kalit so'z yoz. "
                   "Faqat kalit so'zlarni yoz, boshqa hech narsa yozma. "
                   "Imlo xatolarini togirla. Savol: " + sorov)
-        yaxshilangan = api_javob([{"role": "user", "content": prompt}], chat_id)
+        yaxshilangan = _xavfsiz_api([{"role": "user", "content": prompt}], chat_id)
         if yaxshilangan:
             yaxshilangan = yaxshilangan.strip().strip('"').split(chr(10))[0][:120]
             print("Yaxshilangan sorov:", yaxshilangan)
@@ -603,7 +615,7 @@ def internet_qidir(sorov, soni=5, chat_id=None):
             # Inglizcha variant
             prompt2 = ("Translate these search keywords to English. "
                        "Reply with keywords only. " + yaxshilangan)
-            en = api_javob([{"role": "user", "content": prompt2}], chat_id)
+            en = _xavfsiz_api([{"role": "user", "content": prompt2}], chat_id)
             if en:
                 en = en.strip().strip('"').split(chr(10))[0][:120]
                 print("Inglizcha sorov:", en)
