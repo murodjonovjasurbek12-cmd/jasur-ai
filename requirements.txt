@@ -4,3 +4,4 @@ Flask
 edge-tts
 APScheduler
 yt-dlp
+PyPDF2

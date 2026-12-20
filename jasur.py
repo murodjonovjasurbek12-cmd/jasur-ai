@@ -840,5 +840,39 @@ def yangilanish_xabari():
         pass
 threading.Thread(target=yangilanish_xabari,daemon=True).start()
 print("Jasur AI ishga tushdi...")
+
+@bot.message_handler(content_types=['document'])
+def hujjat_keldi(m):
+    try:
+        nom = (m.document.file_name or "").lower()
+        if not nom.endswith((".pdf", ".txt")):
+            bot.reply_to(m, "Hozircha faqat PDF va TXT o'qiyman.")
+            return
+        if m.document.file_size and m.document.file_size > 10*1024*1024:
+            bot.reply_to(m, "Fayl juda katta, 10 MB dan kichik bo'lsin.")
+            return
+        bot.reply_to(m, "O'qiyapman, biroz kut...")
+        info = bot.get_file(m.document.file_id)
+        data = bot.download_file(info.file_path)
+        if nom.endswith(".txt"):
+            matn = data.decode("utf-8", "ignore")
+        else:
+            from io import BytesIO
+            from PyPDF2 import PdfReader
+            reader = PdfReader(BytesIO(data))
+            matn = chr(10).join((sahifa.extract_text() or "") for sahifa in reader.pages[:30])
+        matn = matn.strip()
+        if not matn:
+            bot.reply_to(m, "Bu fayldan matn topolmadim, rasm ko'rinishidagi PDF bo'lishi mumkin.")
+            return
+        savol = m.caption or "Bu hujjatni qisqa qilib tushuntirib ber, asosiy joylarini ayt."
+        prompt = "Hujjat matni:" + chr(10) + matn[:9000] + chr(10) + chr(10) + "Savol: " + savol
+        javob = api_javob([{"role": "user", "content": prompt}], m.chat.id)
+        uzun_yubor(m.chat.id, javob or matn[:3500])
+    except Exception as e:
+        print("Hujjat xato:", e)
+        xato_xabar(e, "hujjat")
+        bot.reply_to(m, "Faylni o'qiy olmadim.")
+
 bot.infinity_polling()
 
