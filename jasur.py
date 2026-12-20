@@ -791,6 +791,9 @@ def _javob_ichki(m):
         else:
             yukla(m,tur,m.text)
         return
+    if m.text and "ovozli" in m.text.lower():
+        ovozli_javob(m, m.text.lower().replace("ovozli","").strip() or "Salom")
+        return
     if qidiruv_javob(m):
         return
     bot.send_chat_action(m.chat.id,'typing')
