@@ -66,11 +66,15 @@ KAYFIYAT_GAP={
  "charchagan":" Foydalanuvchi charchagan. Qisqa, yengil javob ber, dam olishni ayt.",
  "sevgi":" Foydalanuvchi samimiy kayfiyatda. Iliq va samimiy javob ber.",
 }
+isimlar = {}
+
 def system_matn(chat_id):
     from datetime import datetime, timezone, timedelta
     hozir = datetime.now(timezone(timedelta(hours=5)))
     sana = " Bugungi sana: " + hozir.strftime("%Y-yil %d-%B") + ". Sening biliming eski bo'lishi mumkin. Internet qidiruv natijasi berilsa o'shanga ishon, eski bilimingga emas. Sana o'tib ketgan voqea haqida hali bo'lmadi deb aytma. Murakkab masala, matematika, fizika, kimyo yoki mantiq savoli kelsa, darrov javob yozma. Avval tahlil qil: berilganlarni ajrat, nima so'ralganini aniqla, yechish rejasini tuz. Keyin bosqichma-bosqich yech, har bosqichni tushuntir. Oxirida javobni tekshirib, to'g'riligiga ishonch hosil qil. Sodda savolga esa qisqa javob ber, tahlil qilib o'tirma. Foydalanuvchi qaysi tilda yozsa, o'sha tilda javob ber. O'zbekcha yozsa o'zbekcha, ruscha yozsa ruscha, inglizcha yozsa inglizcha."
-    return ASOS + sana + REJIMLAR[tanlangan.get(chat_id,"oddiy")][1] + KAYFIYAT_GAP.get(kayfiyatlar.get(chat_id),"")
+    ism = isimlar.get(chat_id, "")
+    ism_gap = (" Foydalanuvchining ismi: " + ism + ". Ba'zan ismi bilan murojaat qil.") if ism else ""
+    return ASOS + sana + ism_gap + REJIMLAR[tanlangan.get(chat_id,"oddiy")][1] + KAYFIYAT_GAP.get(kayfiyatlar.get(chat_id),"")
 PROVAYDERLAR=[
  ("groq","https://api.groq.com/openai/v1/chat/completions",["openai/gpt-oss-120b","openai/gpt-oss-20b"]),
  ("cerebras","https://api.cerebras.ai/v1/chat/completions",["llama-3.3-70b","llama3.1-8b"]),
@@ -748,6 +752,11 @@ def javob(m):
             pass
 
 def _javob_ichki(m):
+    try:
+        if m.from_user and m.from_user.first_name:
+            isimlar[m.chat.id] = m.from_user.first_name
+    except Exception:
+        pass
     foydalanuvchi_yoz(m.chat.id)
     admin_xabar(m,m.text)
     if m.chat.id in kutilyapti:
