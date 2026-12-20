@@ -553,7 +553,7 @@ def rasm_tushun(m):
         import base64, requests as _r, os as _os
         fayl=bot.get_file(m.photo[-1].file_id)
         rasm=bot.download_file(fayl.file_path)
-        savol=m.caption or "Bu rasmda nima bor? O'zbek tilida batafsil aytib ber."
+    savol=m.caption or "Bu rasmga odamdek qara. Nima korayotganingni oddiy tabiiy ayt: kim yoki nima bor, qayerda, nima qilyapti, kayfiyati qanday. Badiiy tasvirlama, sher qilma. Qisqa va jonli gapir, dostingga rasm korsatgandek."
         kalit=globals().get('GEMINI_KEY') or globals().get('GEMINI_API_KEY') or globals().get('GOOGLE_API_KEY') or _os.environ.get('GEMINI_API_KEY','')
         javob=_r.post(
           "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key="+kalit,
