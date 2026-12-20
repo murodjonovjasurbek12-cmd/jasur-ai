@@ -642,6 +642,14 @@ def qidiruv_sorovi(matn):
             return t[len(b):].strip()
     if "internetdan" in past or "qidirib" in past:
         return t
+    # Yangi ma'lumot kerak bo'lsa o'zi qidiradi
+    yangi_belgi = ["bugun", "hozir", "kecha", "ertaga", "narx", "narxi", "kurs",
+                   "ob-havo", "ob havo", "yangilik", "so'nggi", "songgi", "eng yangi",
+                   "necha pul", "qancha turadi", "kim prezident", "kim chempion",
+                   "qachon chiqdi", "qachon bo'ladi", "qachon boladi", "natija",
+                   "hisob nechchi", "yutdi", "2025", "2026"]
+    if any(x in past for x in yangi_belgi):
+        return t
     # Rasm haqida gap ketsa, buyruqsiz ham topadi
     rasm_soz = ["rasm", "foto", "surat", "kartinka"]
     sorash = ["yubor", "top", "ber", "ko'rsat", "korsat", "kerak", "tashla", "jo'nat", "jonat", "chiqar"]
