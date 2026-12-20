@@ -752,6 +752,20 @@ def javob(m):
             pass
 
 
+
+def matnni_ovoz_qil(chat_id, matn):
+    try:
+        toza = matn.replace("*","").replace("#","")[:900]
+        import subprocess as sp
+        sp.run(["python3","-m","edge_tts","--voice","uz-UZ-MadinaNeural",
+                "--text",toza,"--write-media","ovoz.mp3"], capture_output=True, timeout=120)
+        with open("ovoz.mp3","rb") as f:
+            bot.send_voice(chat_id, f)
+        return True
+    except Exception as e:
+        print("Ovoz xato:", e)
+        return False
+
 def ovozli_javob(m, matn):
     try:
         bot.send_chat_action(m.chat.id, "record_voice")
@@ -812,7 +826,11 @@ def _javob_ichki(m):
     tarix.append({"role":"assistant","content":text})
     xotira[m.chat.id]=tarix[-100:]
     xotira_saqlash()
-    bot.reply_to(m,text)
+    import random
+    if random.random() < 0.25 and len(text) < 900 and matnni_ovoz_qil(m.chat.id, text):
+        pass
+    else:
+        bot.reply_to(m,text)
 
 import os, sys, threading, time as _t
 def avto_yangilanish():
