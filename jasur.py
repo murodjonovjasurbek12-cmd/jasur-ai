@@ -205,13 +205,13 @@ def yukla_cmd(m):
 def yukla(m,tur,sorov):
     bot.reply_to(m,"Yuklanyapti, biroz kuting...")
     bot.send_chat_action(m.chat.id,'upload_document')
-    manba=sorov if sorov.startswith('http') else (('scsearch1:' if tur=='musiqa' else 'ytsearch1:')+sorov)
+    manba=sorov if sorov.startswith('http') else (('scsearch5:' if tur=='musiqa' else 'ytsearch1:')+sorov)
     for f in glob.glob('yuklangan.*'):
         os.remove(f)
     if tur=='video':
         cmd=['yt-dlp','-f','best[height<=480][ext=mp4]/best[height<=480]/best','--max-filesize','49M','-o','yuklangan.%(ext)s',manba]
     else:
-        cmd=['yt-dlp','-f','bestaudio[ext=m4a]/bestaudio/best','--max-filesize','49M','--extractor-args','youtube:player_client=android,web','-o','yuklangan.%(ext)s',manba]
+        cmd=['yt-dlp','--ignore-errors','--max-downloads','1','-f','bestaudio[ext=m4a]/bestaudio/best','--max-filesize','49M','--extractor-args','youtube:player_client=android,web','-o','yuklangan.%(ext)s',manba]
     try:
         natija=subprocess.run(cmd,capture_output=True,text=True,timeout=300)
         fayllar=glob.glob('yuklangan.*')
