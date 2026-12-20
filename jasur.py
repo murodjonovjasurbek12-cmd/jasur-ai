@@ -81,6 +81,30 @@ def kalitlar():
         return _json.load(open('kalitlar.json'))
     except Exception:
         return {}
+
+# === YORDAMCHILAR ===
+import time as _time
+_oxirgi_xabar = {}
+
+def spammi(chat_id):
+    hozir = _time.time()
+    if hozir - _oxirgi_xabar.get(chat_id, 0) < 2:
+        return True
+    _oxirgi_xabar[chat_id] = hozir
+    return False
+
+def uzun_yubor(chat_id, matn):
+    matn = str(matn or "")
+    for i in range(0, len(matn), 4000):
+        bot.send_message(chat_id, matn[i:i+4000])
+
+def xato_xabar(e, joy=""):
+    try:
+        bot.send_message(ADMIN, "⚠️ Botda xato (" + joy + "): " + str(e)[:500])
+    except Exception:
+        pass
+# === YORDAMCHILAR TUGADI ===
+
 def api_javob(tarix,chat_id):
     import requests as _r
     k=kalitlar()
@@ -543,7 +567,7 @@ def rasm_tushun(m):
         tarix.append({"role":"assistant","content":text})
         xotira[m.chat.id]=tarix[-100:]
         xotira_saqlash()
-        bot.reply_to(m,text)
+        uzun_yubor(m.chat.id, text)
     except Exception as e:
         bot.reply_to(m,"Rasmni ko'ra olmadim: "+str(e))
 
@@ -674,7 +698,7 @@ def qidiruv_sorovi(matn):
                    "ob-havo", "ob havo", "yangilik", "so'nggi", "songgi", "eng yangi",
                    "necha pul", "qancha turadi", "kim prezident", "kim chempion",
                    "qachon chiqdi", "qachon bo'ladi", "qachon boladi", "natija",
-                   "hisob nechchi", "yutdi", "2025", "2026", "kimda", "chempion", "toj", "prezident", "poytaxt", "eng katta", "eng baland", "eng uzun", "qayerda joylashgan", "qachon tug'ilgan", "necha yoshda"]
+                   "hisob nechchi", "yutdi", "2025", "2026", "kimda", "chempion", "toj", "prezident", "poytaxt", "eng katta", "eng baland", "eng uzun", "qayerda joylashgan", "qachon tug'ilgan", "necha yoshda", "kim ", "qachon", "qayerda", "nechta", "qaysi", "nima uchun", "qanday qilib"]
     if any(x in past for x in yangi_belgi):
         return t
     # Rasm haqida gap ketsa, buyruqsiz ham topadi
@@ -722,12 +746,25 @@ def qidiruv_javob(m):
               f"Savol: {sorov}\n\nNatijalar:\n{natija}")
     sorov_list = [{"role": "user", "content": prompt}]
     text = api_javob(sorov_list, m.chat.id) or gemini_javob(sorov_list, prompt, m.chat.id)
-    bot.reply_to(m, text or natija)
+    uzun_yubor(m.chat.id, text or natija)
     return True
 # === GLOBAL QIDIRUV TUGADI ===
 
 @bot.message_handler(func=lambda m: True)
 def javob(m):
+    if spammi(m.chat.id):
+        return
+    try:
+        _javob_ichki(m)
+    except Exception as e:
+        print("Xato:", e)
+        xato_xabar(e, "javob")
+        try:
+            bot.reply_to(m, "Xato chiqdi, qayta yozib ko'r.")
+        except Exception:
+            pass
+
+def _javob_ichki(m):
     foydalanuvchi_yoz(m.chat.id)
     admin_xabar(m,m.text)
     if m.chat.id in kutilyapti:
