@@ -67,7 +67,10 @@ KAYFIYAT_GAP={
  "sevgi":" Foydalanuvchi samimiy kayfiyatda. Iliq va samimiy javob ber.",
 }
 def system_matn(chat_id):
-    return ASOS + REJIMLAR[tanlangan.get(chat_id,"oddiy")][1] + KAYFIYAT_GAP.get(kayfiyatlar.get(chat_id),"")
+    from datetime import datetime, timezone, timedelta
+    hozir = datetime.now(timezone(timedelta(hours=5)))
+    sana = " Bugungi sana: " + hozir.strftime("%Y-yil %d-%B") + ". Sening biliming eski bo'lishi mumkin. Internet qidiruv natijasi berilsa o'shanga ishon, eski bilimingga emas. Sana o'tib ketgan voqea haqida hali bo'lmadi deb aytma. "
+    return ASOS + sana + REJIMLAR[tanlangan.get(chat_id,"oddiy")][1] + KAYFIYAT_GAP.get(kayfiyatlar.get(chat_id),"")
 PROVAYDERLAR=[
  ("groq","https://api.groq.com/openai/v1/chat/completions",["openai/gpt-oss-120b","openai/gpt-oss-20b"]),
  ("cerebras","https://api.cerebras.ai/v1/chat/completions",["llama-3.3-70b","llama3.1-8b"]),
