@@ -202,8 +202,44 @@ def yukla_cmd(m):
         return
     tur='video' if m.text.startswith('/video') else 'musiqa'
     yukla(m,tur,qism[1].strip())
+
+def arxiv_musiqa(m, sorov):
+    try:
+        r = requests.get("https://archive.org/advancedsearch.php",
+            params={"q": sorov + " AND mediatype:audio",
+                    "fl[]": ["identifier", "title", "downloads"],
+                    "sort[]": "downloads desc", "rows": 10, "output": "json"},
+            headers={"User-Agent": "JasurAI/1.0"}, timeout=25)
+        docs = r.json()["response"]["docs"]
+        sozlar = [x.lower() for x in sorov.split() if len(x) > 2]
+        docs.sort(key=lambda d: -sum(x in d.get("title","").lower() for x in sozlar))
+        for d in docs:
+            ident = d["identifier"]
+            meta = requests.get("https://archive.org/metadata/" + ident, timeout=25).json()
+            for f in meta.get("files", []):
+                nom = f.get("name","")
+                if nom.lower().endswith((".mp3", ".m4a", ".ogg")):
+                    hajm = int(f.get("size", 0) or 0)
+                    if hajm and hajm > 49*1024*1024:
+                        continue
+                    from urllib.parse import quote
+                    url = "https://archive.org/download/" + ident + "/" + quote(nom)
+                    javob = requests.get(url, headers={"User-Agent":"Mozilla/5.0"}, timeout=120)
+                    if javob.ok and len(javob.content) > 100000:
+                        from io import BytesIO
+                        fayl = BytesIO(javob.content)
+                        fayl.name = nom
+                        bot.send_audio(m.chat.id, fayl, title=d.get("title", sorov)[:60])
+                        return True
+        return False
+    except Exception as e:
+        print("Arxiv xato:", e)
+        return False
+
 def yukla(m,tur,sorov):
     bot.reply_to(m,"Yuklanyapti, biroz kuting...")
+    if tur=='musiqa' and not sorov.startswith('http') and arxiv_musiqa(m,sorov):
+        return
     bot.send_chat_action(m.chat.id,'upload_document')
     manba=sorov if sorov.startswith('http') else (('scsearch5:' if tur=='musiqa' else 'ytsearch1:')+sorov)
     for f in glob.glob('yuklangan.*'):
