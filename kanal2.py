@@ -40,7 +40,7 @@ def setup_kanal(bot, ask_ai, admin_id):
             bot.send_video(CHANNEL_ID, url, caption=caption)
 
     def ovozli_tashla():
-    return  # ovozli o'chirilgan, faqat video
+        return
         matn = ask_ai("Ozbek tilida 4-5 gaplik motivatsion nutq yoz, "
             "tinglovchiga sen deb murojaat qil. Mavzu: sabr, intizom, "
             "taslim bolmaslik yoki bugundan boshlash. Emoji va hashtag yozma.")
