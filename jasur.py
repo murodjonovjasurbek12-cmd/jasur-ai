@@ -591,8 +591,7 @@ def internet_qidir(sorov, soni=5, chat_id=None):
     try:
         prompt = ("Quyidagi savol uchun internet qidiruviga mos 3-6 ta kalit so'z yoz. "
                   "Faqat kalit so'zlarni yoz, boshqa hech narsa yozma. "
-                  "Imlo xatolarini togirla.
-Savol: " + sorov)
+                  "Imlo xatolarini togirla. Savol: " + sorov)
         yaxshilangan = api_javob([{"role": "user", "content": prompt}], chat_id)
         if yaxshilangan:
             yaxshilangan = yaxshilangan.strip().strip('"').split(chr(10))[0][:120]
