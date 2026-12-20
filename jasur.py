@@ -69,7 +69,7 @@ KAYFIYAT_GAP={
 def system_matn(chat_id):
     from datetime import datetime, timezone, timedelta
     hozir = datetime.now(timezone(timedelta(hours=5)))
-    sana = " Bugungi sana: " + hozir.strftime("%Y-yil %d-%B") + ". Sening biliming eski bo'lishi mumkin. Internet qidiruv natijasi berilsa o'shanga ishon, eski bilimingga emas. Sana o'tib ketgan voqea haqida hali bo'lmadi deb aytma. "
+    sana = " Bugungi sana: " + hozir.strftime("%Y-yil %d-%B") + ". Sening biliming eski bo'lishi mumkin. Internet qidiruv natijasi berilsa o'shanga ishon, eski bilimingga emas. Sana o'tib ketgan voqea haqida hali bo'lmadi deb aytma. Murakkab masala, matematika, fizika, kimyo yoki mantiq savoli kelsa, darrov javob yozma. Avval tahlil qil: berilganlarni ajrat, nima so'ralganini aniqla, yechish rejasini tuz. Keyin bosqichma-bosqich yech, har bosqichni tushuntir. Oxirida javobni tekshirib, to'g'riligiga ishonch hosil qil. Sodda savolga esa qisqa javob ber, tahlil qilib o'tirma."
     return ASOS + sana + REJIMLAR[tanlangan.get(chat_id,"oddiy")][1] + KAYFIYAT_GAP.get(kayfiyatlar.get(chat_id),"")
 PROVAYDERLAR=[
  ("groq","https://api.groq.com/openai/v1/chat/completions",["openai/gpt-oss-120b","openai/gpt-oss-20b"]),
