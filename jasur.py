@@ -674,7 +674,7 @@ def qidiruv_sorovi(matn):
                    "ob-havo", "ob havo", "yangilik", "so'nggi", "songgi", "eng yangi",
                    "necha pul", "qancha turadi", "kim prezident", "kim chempion",
                    "qachon chiqdi", "qachon bo'ladi", "qachon boladi", "natija",
-                   "hisob nechchi", "yutdi", "2025", "2026"]
+                   "hisob nechchi", "yutdi", "2025", "2026", "kimda", "chempion", "toj", "prezident", "poytaxt", "eng katta", "eng baland", "eng uzun", "qayerda joylashgan", "qachon tug'ilgan", "necha yoshda"]
     if any(x in past for x in yangi_belgi):
         return t
     # Rasm haqida gap ketsa, buyruqsiz ham topadi
