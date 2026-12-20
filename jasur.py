@@ -554,7 +554,7 @@ def rasm_tushun(m):
         fayl=bot.get_file(m.photo[-1].file_id)
         rasm=bot.download_file(fayl.file_path)
         savol=m.caption or "Bu rasmga odamdek qara. Nima korayotganingni oddiy tabiiy ayt: kim yoki nima bor, qayerda, nima qilyapti, kayfiyati qanday. Badiiy tasvirlama, sher qilma. Qisqa va jonli gapir, dostingga rasm korsatgandek."
-        rj=rejim(m)
+        rj=tanlangan.get(m.chat.id,'normal')
         if rj=='dost' and not m.caption:
             savol='Bu rasmga dostingdek qara. Nima korayotganingni oddiy, hazil aralash, jonli ayt. Rasmiy gapirma, sher qilma.'
         kalit=globals().get('GEMINI_KEY') or globals().get('GEMINI_API_KEY') or globals().get('GOOGLE_API_KEY') or _os.environ.get('GEMINI_API_KEY','')
