@@ -751,6 +751,27 @@ def javob(m):
         except Exception:
             pass
 
+
+def ovozli_javob(m, matn):
+    try:
+        bot.send_chat_action(m.chat.id, "record_voice")
+        javob = api_javob([{"role": "system", "content": system_matn(m.chat.id)},
+                           {"role": "user", "content": matn}], m.chat.id)
+        if not javob:
+            bot.reply_to(m, "Javob topolmadim.")
+            return
+        toza = javob.replace("*", "").replace("#", "")[:900]
+        import subprocess as sp
+        sp.run(["python3", "-m", "edge_tts", "--voice", "uz-UZ-MadinaNeural",
+                "--text", toza, "--write-media", "ovoz.mp3"],
+               capture_output=True, timeout=120)
+        with open("ovoz.mp3", "rb") as f:
+            bot.send_voice(m.chat.id, f)
+    except Exception as e:
+        print("Ovoz xato:", e)
+        xato_xabar(e, "ovoz")
+        bot.reply_to(m, "Ovozli qila olmadim.")
+
 def _javob_ichki(m):
     try:
         if m.from_user and m.from_user.first_name:
