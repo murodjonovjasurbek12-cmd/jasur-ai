@@ -596,6 +596,7 @@ def internet_qidir(sorov, soni=5, chat_id=None):
         if yaxshilangan:
             yaxshilangan = yaxshilangan.strip().strip('"').split(chr(10))[0][:120]
             print("Yaxshilangan sorov:", yaxshilangan)
+            xato_xabar(yaxshilangan, "qidiruv sorovi")
             natija = _qidir_asosiy(yaxshilangan, soni)
             if natija:
                 return natija
@@ -606,6 +607,7 @@ def internet_qidir(sorov, soni=5, chat_id=None):
             if en:
                 en = en.strip().strip('"').split(chr(10))[0][:120]
                 print("Inglizcha sorov:", en)
+                xato_xabar(en, "inglizcha sorov")
                 return _qidir_asosiy(en, soni)
     except Exception as e:
         print("Sorov yaxshilash xato:", e)
