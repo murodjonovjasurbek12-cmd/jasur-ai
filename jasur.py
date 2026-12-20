@@ -925,5 +925,7 @@ def hujjat_keldi(m):
         xato_xabar(e, "hujjat")
         bot.reply_to(m, "Faylni o'qiy olmadim.")
 
-bot.infinity_polling()
+print('BOT ISHGA TUSHDI', flush=True)
+bot.remove_webhook()
+bot.infinity_polling(timeout=30, long_polling_timeout=30)
 
