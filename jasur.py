@@ -101,8 +101,8 @@ def uzun_yubor(chat_id, matn):
 def xato_xabar(e, joy=""):
     try:
         bot.send_message(ADMIN, "⚠️ Botda xato (" + joy + "): " + str(e)[:500])
+    except Exception as _e:
         print('Admin xabar xato:', _e)
-        pass
 # === YORDAMCHILAR TUGADI ===
 
 def api_javob(tarix,chat_id):
