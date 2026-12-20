@@ -755,8 +755,8 @@ def javob(m):
 def ovozli_javob(m, matn):
     try:
         bot.send_chat_action(m.chat.id, "record_voice")
-        javob = api_javob([{"role": "system", "content": system_matn(m.chat.id)},
-                           {"role": "user", "content": matn}], m.chat.id)
+        tarix=[{"role":"user","content":matn}]
+        javob = api_javob(tarix, m.chat.id) or gemini_javob(tarix, matn, m.chat.id)
         if not javob:
             bot.reply_to(m, "Javob topolmadim.")
             return
