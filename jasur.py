@@ -601,8 +601,7 @@ def internet_qidir(sorov, soni=5, chat_id=None):
                 return natija
             # Inglizcha variant
             prompt2 = ("Translate these search keywords to English. "
-                       "Reply with keywords only.
-" + yaxshilangan)
+                       "Reply with keywords only. " + yaxshilangan)
             en = api_javob([{"role": "user", "content": prompt2}], chat_id)
             if en:
                 en = en.strip().strip('"').split(chr(10))[0][:120]
