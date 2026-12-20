@@ -211,12 +211,12 @@ def yukla(m,tur,sorov):
     if tur=='video':
         cmd=['yt-dlp','-f','best[height<=480][ext=mp4]/best[height<=480]/best','--max-filesize','49M','-o','yuklangan.%(ext)s',manba]
     else:
-        cmd=['yt-dlp','-x','--audio-format','mp3','--max-filesize','49M','-o','yuklangan.%(ext)s',manba]
+        cmd=['yt-dlp','-f','bestaudio[ext=m4a]/bestaudio/best','--max-filesize','49M','--extractor-args','youtube:player_client=android,web','-o','yuklangan.%(ext)s',manba]
     try:
         natija=subprocess.run(cmd,capture_output=True,text=True,timeout=300)
         fayllar=glob.glob('yuklangan.*')
         if not fayllar:
-            bot.reply_to(m,"Yuklab bo'lmadi. Havola xato, video katta (50 MB dan oshiq) yoki sayt ruxsat bermadi.")
+            bot.reply_to(m,"Yuklab bo'lmadi: "+(natija.stderr or "")[-350:])
             return
         fayl=fayllar[0]
         with open(fayl,'rb') as f:
