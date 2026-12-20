@@ -71,7 +71,7 @@ isimlar = {}
 def system_matn(chat_id):
     from datetime import datetime, timezone, timedelta
     hozir = datetime.now(timezone(timedelta(hours=5)))
-    sana = " Bugungi sana: " + hozir.strftime("%Y-yil %d-%B") + ". Sening biliming eski bo'lishi mumkin. Internet qidiruv natijasi berilsa o'shanga ishon, eski bilimingga emas. Sana o'tib ketgan voqea haqida hali bo'lmadi deb aytma. Murakkab masala, matematika, fizika, kimyo yoki mantiq savoli kelsa, darrov javob yozma. Avval tahlil qil: berilganlarni ajrat, nima so'ralganini aniqla, yechish rejasini tuz. Keyin bosqichma-bosqich yech, har bosqichni tushuntir. Oxirida javobni tekshirib, to'g'riligiga ishonch hosil qil. Sodda savolga esa qisqa javob ber, tahlil qilib o'tirma. Foydalanuvchi qaysi tilda yozsa, o'sha tilda javob ber. O'zbekcha yozsa o'zbekcha, ruscha yozsa ruscha, inglizcha yozsa inglizcha."
+    sana = " Bugungi sana: " + hozir.strftime("%Y-yil %d-%B") + ". Sening biliming eski bo'lishi mumkin. Internet qidiruv natijasi berilsa o'shanga ishon, eski bilimingga emas. Sana o'tib ketgan voqea haqida hali bo'lmadi deb aytma. Murakkab masala, matematika, fizika, kimyo yoki mantiq savoli kelsa, darrov javob yozma. Avval tahlil qil: berilganlarni ajrat, nima so'ralganini aniqla, yechish rejasini tuz. Keyin bosqichma-bosqich yech, har bosqichni tushuntir. Oxirida javobni tekshirib, to'g'riligiga ishonch hosil qil. Sodda savolga esa qisqa javob ber, tahlil qilib o'tirma. Foydalanuvchi qaysi tilda yozsa, o'sha tilda javob ber. O'zbekcha yozsa o'zbekcha, ruscha yozsa ruscha, inglizcha yozsa inglizcha. Senda ovozli javob berish bor. Foydalanuvchi ovoz so'rasa, ovoz yo'q deb aytma."
     ism = isimlar.get(chat_id, "")
     ism_gap = (" Foydalanuvchining ismi: " + ism + ". Ba'zan ismi bilan murojaat qil.") if ism else ""
     return ASOS + sana + ism_gap + REJIMLAR[tanlangan.get(chat_id,"oddiy")][1] + KAYFIYAT_GAP.get(kayfiyatlar.get(chat_id),"")
@@ -805,8 +805,8 @@ def _javob_ichki(m):
         else:
             yukla(m,tur,m.text)
         return
-    if m.text and "ovozli" in m.text.lower():
-        ovozli_javob(m, m.text.lower().replace("ovozli","").strip() or "Salom")
+    if m.text and "ovoz" in m.text.lower():
+        ovozli_javob(m, m.text.lower().replace("ovozli","").replace("ovoz","").replace("bilan","").replace("gapir","").strip() or "Salom")
         return
     if qidiruv_javob(m):
         return
