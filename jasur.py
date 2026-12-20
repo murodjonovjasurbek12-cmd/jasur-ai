@@ -582,65 +582,36 @@ def _toza(t):
 
 
 
-def internet_qidir(sorov, soni=5):
-    NL=chr(10)
-    sarlavha = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
-    # 1. Bing
+
+def internet_qidir(sorov, soni=5, chat_id=None):
+    natija = _qidir_asosiy(sorov, soni)
+    if natija:
+        return natija
+    # AI yordamida so'rovni yaxshilaymiz
     try:
-        r = requests.get("https://www.bing.com/search", params={"q": sorov}, headers=sarlavha, timeout=20)
-        bloklar = re.findall(r'<li class="b_algo".*?</li>', r.text, re.S)
-        natija = []
-        for blok in bloklar[:soni]:
-            a = re.search(r'<h2[^>]*><a[^>]+href="([^"]+)"[^>]*>(.*?)</a>', blok, re.S)
-            if not a:
-                continue
-            iz = re.search(r'<p[^>]*>(.*?)</p>', blok, re.S)
-            natija.append(str(len(natija)+1) + ". " + _toza(a.group(2)) + NL + (_toza(iz.group(1)) if iz else "") + NL + a.group(1))
-        if natija:
-            return (NL+NL).join(natija)
+        prompt = ("Quyidagi savol uchun internet qidiruviga mos 3-6 ta kalit so'z yoz. "
+                  "Faqat kalit so'zlarni yoz, boshqa hech narsa yozma. "
+                  "Imlo xatolarini to'g'rila.
+Savol: " + sorov)
+        yaxshilangan = api_javob([{"role": "user", "content": prompt}], chat_id)
+        if yaxshilangan:
+            yaxshilangan = yaxshilangan.strip().strip('"').split(chr(10))[0][:120]
+            print("Yaxshilangan sorov:", yaxshilangan)
+            natija = _qidir_asosiy(yaxshilangan, soni)
+            if natija:
+                return natija
+            # Inglizcha variant
+            prompt2 = ("Translate these search keywords to English. "
+                       "Reply with keywords only.
+" + yaxshilangan)
+            en = api_javob([{"role": "user", "content": prompt2}], chat_id)
+            if en:
+                en = en.strip().strip('"').split(chr(10))[0][:120]
+                print("Inglizcha sorov:", en)
+                return _qidir_asosiy(en, soni)
     except Exception as e:
-        print("Bing xato:", e)
-    # 2. Google yangiliklar
-    try:
-        r = requests.get("https://news.google.com/rss/search",
-            params={"q": sorov, "hl": "uz", "gl": "UZ", "ceid": "UZ:uz"},
-            headers=sarlavha, timeout=20)
-        sarlar = re.findall(r"<item>.*?<title>(.*?)</title>.*?<link>(.*?)</link>", r.text, re.S)
-        if sarlar:
-            return (NL+NL).join(str(i+1) + ". " + _toza(a) + NL + b for i, (a, b) in enumerate(sarlar[:soni]))
-    except Exception as e:
-        print("Yangilik xato:", e)
-    # 3. Vikipediya (uz, ru, en)
-    for til in ["uz", "ru", "en"]:
-        try:
-            r = requests.get("https://" + til + ".wikipedia.org/w/api.php",
-                params={"action": "query", "list": "search", "srsearch": sorov,
-                        "srlimit": 3, "format": "json"},
-                headers={"User-Agent": "JasurAI/1.0"}, timeout=20)
-            topilgan = r.json()["query"]["search"]
-            if topilgan:
-                natija = []
-                for x in topilgan:
-                    natija.append(x["title"] + NL + _toza(x["snippet"]) + NL +
-                        "https://" + til + ".wikipedia.org/wiki/" + x["title"].replace(" ", "_"))
-                return (NL+NL).join(natija)
-        except Exception as e:
-            print("Viki xato:", e)
-    # 4. DuckDuckGo
-    try:
-        r = requests.post("https://html.duckduckgo.com/html/", data={"q": sorov}, headers=sarlavha, timeout=20)
-        havolalar = re.findall(r'class="result__a" href="([^"]+)"[^>]*>(.*?)</a>', r.text, re.S)
-        izohlar = re.findall(r'class="result__snippet"[^>]*>(.*?)</a>', r.text, re.S)
-        natija = []
-        for i, (url, sar) in enumerate(havolalar[:soni]):
-            if "uddg=" in url:
-                url = _unquote(url.split("uddg=")[1].split("&")[0])
-            izoh = _toza(izohlar[i]) if i < len(izohlar) else ""
-            natija.append(str(i+1) + ". " + _toza(sar) + NL + izoh + NL + url)
-        return (NL+NL).join(natija)
-    except Exception as e:
-        print("Qidiruv xato:", e)
-        return ""
+        print("Sorov yaxshilash xato:", e)
+    return ""
 
 def rasm_qidir(sorov, soni=3):
     toza_sorov = sorov.replace(" rasm", "").strip()
@@ -736,7 +707,7 @@ def qidiruv_javob(m):
         if yuborildi:
             return True
     bot.send_chat_action(m.chat.id, "typing")
-    natija = internet_qidir(sorov)
+    natija = internet_qidir(sorov, chat_id=m.chat.id)
     if not natija:
         bot.reply_to(m, "Internetdan topa olmadim, boshqacha yozib ko'r.")
         return True
