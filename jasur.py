@@ -205,7 +205,7 @@ def yukla_cmd(m):
 def yukla(m,tur,sorov):
     bot.reply_to(m,"Yuklanyapti, biroz kuting...")
     bot.send_chat_action(m.chat.id,'upload_document')
-    manba=sorov if sorov.startswith('http') else 'ytsearch1:'+sorov
+    manba=sorov if sorov.startswith('http') else (('scsearch1:' if tur=='musiqa' else 'ytsearch1:')+sorov)
     for f in glob.glob('yuklangan.*'):
         os.remove(f)
     if tur=='video':
