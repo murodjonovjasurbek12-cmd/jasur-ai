@@ -557,13 +557,13 @@ def _toza(t):
     return _html.unescape(t).strip()
 
 
+
 def internet_qidir(sorov, soni=5):
     NL=chr(10)
     sarlavha = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
     # 1. Bing
     try:
-        r = requests.get("https://www.bing.com/search",
-            params={"q": sorov}, headers=sarlavha, timeout=20)
+        r = requests.get("https://www.bing.com/search", params={"q": sorov}, headers=sarlavha, timeout=20)
         bloklar = re.findall(r'<li class="b_algo".*?</li>', r.text, re.S)
         natija = []
         for blok in bloklar[:soni]:
@@ -576,10 +576,35 @@ def internet_qidir(sorov, soni=5):
             return (NL+NL).join(natija)
     except Exception as e:
         print("Bing xato:", e)
-    # 2. DuckDuckGo
+    # 2. Google yangiliklar
     try:
-        r = requests.post("https://html.duckduckgo.com/html/",
-            data={"q": sorov}, headers=sarlavha, timeout=20)
+        r = requests.get("https://news.google.com/rss/search",
+            params={"q": sorov, "hl": "uz", "gl": "UZ", "ceid": "UZ:uz"},
+            headers=sarlavha, timeout=20)
+        sarlar = re.findall(r"<item>.*?<title>(.*?)</title>.*?<link>(.*?)</link>", r.text, re.S)
+        if sarlar:
+            return (NL+NL).join(str(i+1) + ". " + _toza(a) + NL + b for i, (a, b) in enumerate(sarlar[:soni]))
+    except Exception as e:
+        print("Yangilik xato:", e)
+    # 3. Vikipediya (uz, ru, en)
+    for til in ["uz", "ru", "en"]:
+        try:
+            r = requests.get("https://" + til + ".wikipedia.org/w/api.php",
+                params={"action": "query", "list": "search", "srsearch": sorov,
+                        "srlimit": 3, "format": "json"},
+                headers={"User-Agent": "JasurAI/1.0"}, timeout=20)
+            topilgan = r.json()["query"]["search"]
+            if topilgan:
+                natija = []
+                for x in topilgan:
+                    natija.append(x["title"] + NL + _toza(x["snippet"]) + NL +
+                        "https://" + til + ".wikipedia.org/wiki/" + x["title"].replace(" ", "_"))
+                return (NL+NL).join(natija)
+        except Exception as e:
+            print("Viki xato:", e)
+    # 4. DuckDuckGo
+    try:
+        r = requests.post("https://html.duckduckgo.com/html/", data={"q": sorov}, headers=sarlavha, timeout=20)
         havolalar = re.findall(r'class="result__a" href="([^"]+)"[^>]*>(.*?)</a>', r.text, re.S)
         izohlar = re.findall(r'class="result__snippet"[^>]*>(.*?)</a>', r.text, re.S)
         natija = []
@@ -592,7 +617,6 @@ def internet_qidir(sorov, soni=5):
     except Exception as e:
         print("Qidiruv xato:", e)
         return ""
-
 
 def rasm_qidir(sorov, soni=3):
     toza_sorov = sorov.replace(" rasm", "").strip()
