@@ -899,8 +899,8 @@ print("Jasur AI ishga tushdi...")
 def hujjat_keldi(m):
     try:
         nom = (m.document.file_name or "").lower()
-        if not nom.endswith((".pdf", ".txt")):
-            bot.reply_to(m, "Hozircha faqat PDF va TXT o'qiyman.")
+        if not nom.endswith((".pdf", ".txt", ".html", ".htm")):
+            bot.reply_to(m, "Hozircha faqat PDF, TXT va HTML o'qiyman.")
             return
         if m.document.file_size and m.document.file_size > 10*1024*1024:
             bot.reply_to(m, "Fayl juda katta, 10 MB dan kichik bo'lsin.")
@@ -908,7 +908,15 @@ def hujjat_keldi(m):
         bot.reply_to(m, "O'qiyapman, biroz kut...")
         info = bot.get_file(m.document.file_id)
         data = bot.download_file(info.file_path)
-        if nom.endswith(".txt"):
+        if nom.endswith((".html", ".htm")):
+            import re
+            xom = data.decode("utf-8", "ignore")
+            xom = re.sub(r"(?is)<(script|style).*?</\1>", " ", xom)
+            xom = re.sub(r"(?s)<[^>]+>", " ", xom)
+            import html as html_mod
+            matn = html_mod.unescape(xom)
+            matn = re.sub(r"\s+", " ", matn)
+        elif nom.endswith(".txt"):
             matn = data.decode("utf-8", "ignore")
         else:
             from io import BytesIO
