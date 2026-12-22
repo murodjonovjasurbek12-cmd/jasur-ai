@@ -31,17 +31,35 @@ REJIMLAR = {
 }
 
 import json, os
+KVDB = "https://kvdb.io/2vMUksDWm4WaqKf2L6nyuV/xotira"
+
 def xotira_yukla():
     try:
-        d=json.load(open('xotira.json'))
-        return {int(k):v for k,v in d.items()}
+        import requests
+        r = requests.get(KVDB, timeout=15)
+        if r.status_code == 200 and r.text.strip():
+            d = json.loads(r.text)
+            return {int(k): v for k, v in d.items()}
+    except Exception as e:
+        print("Xotira yuklash xato:", e)
+    try:
+        d = json.load(open('xotira.json'))
+        return {int(k): v for k, v in d.items()}
     except Exception:
         return {}
+
 def xotira_saqlash():
     try:
-        json.dump(xotira,open('xotira.json','w'),ensure_ascii=False)
+        json.dump(xotira, open('xotira.json', 'w'), ensure_ascii=False)
     except Exception:
         pass
+    try:
+        import requests, threading
+        data = json.dumps(xotira, ensure_ascii=False)
+        threading.Thread(target=lambda: requests.put(KVDB, data=data.encode(), timeout=15), daemon=True).start()
+    except Exception as e:
+        print("Xotira saqlash xato:", e)
+
 xotira=xotira_yukla()
 tanlangan={}
 
