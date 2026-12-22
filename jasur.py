@@ -31,32 +31,44 @@ REJIMLAR = {
 }
 
 import json, os
-KVDB = "https://kvdb.io/2vMUksDWm4WaqKf2L6nyuV/xotira"
+GH_REPO = "murodjonovjasurbek12-cmd/jasur-xotira"
+GH_URL = "https://api.github.com/repos/" + GH_REPO + "/contents/xotira.json"
+
+def _gh_headers():
+    import os
+    return {"Authorization": "Bearer " + os.environ.get("GITHUB_TOKEN", ""),
+            "Accept": "application/vnd.github+json"}
 
 def xotira_yukla():
     try:
-        import requests
-        r = requests.get(KVDB, timeout=15)
-        if r.status_code == 200 and r.text.strip():
-            d = json.loads(r.text)
+        import requests, base64
+        r = requests.get(GH_URL, headers=_gh_headers(), timeout=15)
+        if r.status_code == 200:
+            matn = base64.b64decode(r.json()["content"]).decode()
+            d = json.loads(matn)
+            print("Xotira GitHubdan yuklandi:", len(d), "odam")
             return {int(k): v for k, v in d.items()}
     except Exception as e:
         print("Xotira yuklash xato:", e)
+    return {}
+
+def _gh_saqlash(data):
     try:
-        d = json.load(open('xotira.json'))
-        return {int(k): v for k, v in d.items()}
-    except Exception:
-        return {}
+        import requests, base64
+        r = requests.get(GH_URL, headers=_gh_headers(), timeout=15)
+        sha = r.json().get("sha") if r.status_code == 200 else None
+        body = {"message": "xotira", "content": base64.b64encode(data.encode()).decode()}
+        if sha:
+            body["sha"] = sha
+        requests.put(GH_URL, headers=_gh_headers(), json=body, timeout=20)
+    except Exception as e:
+        print("Xotira saqlash xato:", e)
 
 def xotira_saqlash():
     try:
-        json.dump(xotira, open('xotira.json', 'w'), ensure_ascii=False)
-    except Exception:
-        pass
-    try:
-        import requests, threading
+        import threading
         data = json.dumps(xotira, ensure_ascii=False)
-        threading.Thread(target=lambda: requests.put(KVDB, data=data.encode(), timeout=15), daemon=True).start()
+        threading.Thread(target=_gh_saqlash, args=(data,), daemon=True).start()
     except Exception as e:
         print("Xotira saqlash xato:", e)
 
