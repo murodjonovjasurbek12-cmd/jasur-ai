@@ -143,36 +143,44 @@ def api_javob(tarix,chat_id):
     import requests as _r
     k=kalitlar()
     tizimlar=[
-     ("groq","https://api.groq.com/openai/v1/chat/completions","openai/gpt-oss-120b"),
-     ("cerebras","https://api.cerebras.ai/v1/chat/completions","llama-3.3-70b"),
-     ("openrouter","https://openrouter.ai/api/v1/chat/completions","~recursive/flint-latest:free"),
+        ("groq","https://api.groq.com/openai/v1/chat/completions","llama-3.3-70b-versatile"),
+        ("groq","https://api.groq.com/openai/v1/chat/completions","llama-3.1-8b-instant"),
+        ("cerebras","https://api.cerebras.ai/v1/chat/completions","gpt-oss-120b"),
+        ("cerebras","https://api.cerebras.ai/v1/chat/completions","llama3.1-8b"),
+        ("openrouter","https://openrouter.ai/api/v1/chat/completions","meta-llama/llama-3.3-70b-instruct:free"),
+        ("openrouter","https://openrouter.ai/api/v1/chat/completions","google/gemma-3-27b-it:free"),
     ]
-    xabarlar=[{"role":"system","content":system_matn(chat_id)}]+tarix[-20:]
+    qisqa=[{"role":x["role"],"content":str(x["content"])[:1500]} for x in tarix[-6:]]
+    xabarlar=[{"role":"system","content":system_matn(chat_id)}]+qisqa
     for nom,manzil,model in tizimlar:
         if not k.get(nom):
             continue
         try:
             javob=_r.post(manzil,headers={"Authorization":"Bearer "+k[nom]},
-                json={"model":model,"messages":xabarlar},timeout=30)
+                json={"model":model,"messages":xabarlar,"max_tokens":800},timeout=30)
             data=javob.json()
+            if "choices" not in data:
+                print("API rad:",nom,model,javob.status_code,str(data)[:200])
+                continue
             text=data["choices"][0]["message"]["content"]
             if text:
                 return text
-        except Exception:
+        except Exception as e:
+            print("API xato:",nom,model,e)
             continue
     return None
 def gemini_javob(tarix,matn,chat_id):
-    gt=[{"role":"model" if x["role"]=="assistant" else "user","parts":[{"text":x["content"]}]} for x in tarix]
-    kerak=any(x in matn.lower() for x in ["internet","bugun","kurs","ob-havo","ob havo","yangilik","narx"])
-    for model in ["gemini-3.5-flash-lite","gemini-2.5-flash-lite","gemini-2.5-flash"]:
+    gt=[{"role":"model" if x["role"]=="assistant" else "user","parts":[{"text":str(x["content"])[:1500]}]} for x in tarix[-6:]]
+    for model in ["gemini-2.5-flash-lite","gemini-2.5-flash","gemini-2.0-flash"]:
         try:
             body={"systemInstruction":{"parts":[{"text":system_matn(chat_id)}]},"contents":gt}
-            if kerak: body["tools"]=[{"google_search":{}}]
             r=requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",headers={"x-goog-api-key":GEMINI_KEY,"Content-Type":"application/json"},json=body,timeout=60)
             data=r.json()
             if "candidates" in data:
                 return data["candidates"][0]["content"]["parts"][0]["text"]
-        except Exception: pass
+            print("Gemini rad:",model,r.status_code,str(data)[:200])
+        except Exception as e:
+            print("Gemini xato:",model,e)
     return None
 
 # === MAJBURIY OBUNA ===
