@@ -629,6 +629,7 @@ def _xavfsiz_api(tarix, chat_id):
         return None
 
 def internet_qidir(sorov, soni=5, chat_id=None):
+    return ""
     try:
         natija = _qidir_asosiy(sorov, soni)
     except Exception as e:
@@ -663,6 +664,7 @@ def internet_qidir(sorov, soni=5, chat_id=None):
     return ""
 
 def rasm_qidir(sorov, soni=3):
+    return ""
     toza_sorov = sorov.replace(" rasm", "").strip()
     sarlavha = {"User-Agent": "JasurAI/1.0"}
     # 1. Openverse
@@ -705,6 +707,7 @@ def rasm_qidir(sorov, soni=3):
         return []
 
 def qidiruv_sorovi(matn):
+    return ""
     t = matn.strip()
     past = t.lower()
     belgilar = ["qidir ", "internetdan ", "internetda ", "topib ber ", "qidirib ber "]
@@ -735,6 +738,7 @@ def qidiruv_sorovi(matn):
     return None
 
 def qidiruv_javob(m):
+    return ""
     sorov = qidiruv_sorovi(m.text or "")
     if not sorov:
         return False
