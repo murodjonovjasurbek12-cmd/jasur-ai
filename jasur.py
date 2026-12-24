@@ -175,7 +175,17 @@ def api_javob(tarix,chat_id):
             continue
     return None
 def gemini_javob(tarix,matn,chat_id):
-    gt=[{"role":"model" if x["role"]=="assistant" else "user","parts":[{"text":str(x["content"])[:1500]}]} for x in tarix[-6:]]
+    gt=[]
+    for x in tarix[-6:]:
+        rol="model" if x["role"]=="assistant" else "user"
+        if not gt and rol=="model":
+            continue
+        if gt and gt[-1]["role"]==rol:
+            gt[-1]["parts"][0]["text"] += chr(10) + str(x["content"])[:1500]
+        else:
+            gt.append({"role":rol,"parts":[{"text":str(x["content"])[:1500]}]})
+    if not gt:
+        gt=[{"role":"user","parts":[{"text":matn}]}]
     for model in ["gemini-2.5-flash-lite","gemini-2.5-flash","gemini-2.0-flash"]:
         try:
             body={"systemInstruction":{"parts":[{"text":system_matn(chat_id)}]},"contents":gt}
@@ -183,10 +193,11 @@ def gemini_javob(tarix,matn,chat_id):
             data=r.json()
             if "candidates" in data:
                 return data["candidates"][0]["content"]["parts"][0]["text"]
-            print("Gemini rad:",model,r.status_code,str(data, flush=True)[:200])
+            print("Gemini rad:",model,r.status_code,str(data)[:300],flush=True)
         except Exception as e:
-            print("Gemini xato:",model,e)
+            print("Gemini xato:",model,e,flush=True)
     return None
+
 
 # === MAJBURIY OBUNA ===
 MAJBURIY_KANALLAR = ["@negativsiz"]
