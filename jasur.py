@@ -186,7 +186,7 @@ def gemini_javob(tarix,matn,chat_id):
             gt.append({"role":rol,"parts":[{"text":str(x["content"])[:1500]}]})
     if not gt:
         gt=[{"role":"user","parts":[{"text":matn}]}]
-    for model in ["gemini-2.5-flash-lite","gemini-2.5-flash","gemini-2.0-flash"]:
+    for model in ["gemini-3.5-flash-lite","gemini-3.8-flash","gemini-3.8-flash"]:
         try:
             body={"systemInstruction":{"parts":[{"text":system_matn(chat_id)}]},"contents":gt}
             r=requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",headers={"x-goog-api-key":GEMINI_KEY,"Content-Type":"application/json"},json=body,timeout=60)
