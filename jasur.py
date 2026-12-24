@@ -111,10 +111,15 @@ PROVAYDERLAR=[
  ("openrouter","https://openrouter.ai/api/v1/chat/completions",["~recursive/flint-latest:free","~recursive/flint-latest:free"]),
 ]
 def kalitlar():
+    import os as _os
     try:
-        return _json.load(open('kalitlar.json'))
+        k = _json.load(open('kalitlar.json'))
     except Exception:
-        return {}
+        k = {}
+    for nom, env in [("groq","GROQ_KEY"),("cerebras","CEREBRAS_KEY"),("openrouter","OPENROUTER_KEY")]:
+        if _os.environ.get(env):
+            k[nom] = _os.environ[env]
+    return k
 
 # === YORDAMCHILAR ===
 import time as _time
