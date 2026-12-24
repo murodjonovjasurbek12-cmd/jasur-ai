@@ -619,7 +619,7 @@ def buyruq_sez(m):
 def rasm_tushun(m):
     if m.caption and "tarqat" in m.caption.lower():
         yuborildi = 0
-        for cid in list(xotira.keys()):
+        for cid in list(hamma_foydalanuvchi()):
             try:
                 bot.send_photo(cid, m.photo[-1].file_id, caption="⚠️ Kechiringlar! Hozir botda texnik ishlar ketayapti, shuning uchun javob bermayapti. Tez orada tuzatib qaytamiz 🙏")
                 yuborildi += 1
@@ -935,22 +935,56 @@ threading.Thread(target=avto_yangilanish,daemon=True).start()
 
 
 import json as _json
-def foydalanuvchi_yoz(chat_id):
+_FYD_URL = GH_URL.replace("xotira.json", "foydalanuvchilar.json")
+_fyd_cache = None
+
+def _fyd_yukla():
+    global _fyd_cache
+    if _fyd_cache is not None:
+        return _fyd_cache
+    _fyd_cache = set()
     try:
-        try:
-            royxat=_json.load(open('foydalanuvchilar.json'))
-        except Exception:
-            royxat=[]
-        if chat_id not in royxat:
-            royxat.append(chat_id)
-            _json.dump(royxat,open('foydalanuvchilar.json','w'))
+        import requests, base64
+        r = requests.get(_FYD_URL, headers=_gh_headers(), timeout=15)
+        if r.status_code == 200:
+            _fyd_cache = set(json.loads(base64.b64decode(r.json()["content"]).decode()))
+    except Exception as e:
+        print("Foydalanuvchi yuklash xato:", e, flush=True)
+    try:
+        _fyd_cache |= set(_json.load(open('foydalanuvchilar.json')))
     except Exception:
         pass
-def hamma_foydalanuvchi():
+    _fyd_cache |= set(xotira.keys())
+    print("Foydalanuvchilar:", len(_fyd_cache), flush=True)
+    return _fyd_cache
+
+def _fyd_saqlash():
     try:
-        return set(_json.load(open('foydalanuvchilar.json')))
+        import requests, base64
+        r = requests.get(_FYD_URL, headers=_gh_headers(), timeout=15)
+        sha = r.json().get("sha") if r.status_code == 200 else None
+        data = json.dumps(sorted(_fyd_cache))
+        body = {"message": "foydalanuvchilar", "content": base64.b64encode(data.encode()).decode()}
+        if sha:
+            body["sha"] = sha
+        requests.put(_FYD_URL, headers=_gh_headers(), json=body, timeout=20)
+    except Exception as e:
+        print("Foydalanuvchi saqlash xato:", e, flush=True)
+
+def foydalanuvchi_yoz(chat_id):
+    try:
+        royxat = _fyd_yukla()
+        if chat_id not in royxat:
+            royxat.add(chat_id)
+            _json.dump(sorted(royxat), open('foydalanuvchilar.json', 'w'))
+            import threading
+            threading.Thread(target=_fyd_saqlash, daemon=True).start()
     except Exception:
-        return set()
+        pass
+
+def hamma_foydalanuvchi():
+    return _fyd_yukla()
+
 def yangilanish_xabari():
     import time as _t, os
     _t.sleep(3)
