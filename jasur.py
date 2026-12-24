@@ -147,33 +147,38 @@ def xato_xabar(e, joy=""):
 def api_javob(tarix,chat_id):
     import requests as _r
     k=kalitlar()
-    tizimlar=[
-        ("groq","https://api.groq.com/openai/v1/chat/completions","llama-3.3-70b-versatile"),
-        ("groq","https://api.groq.com/openai/v1/chat/completions","llama-3.1-8b-instant"),
-        ("cerebras","https://api.cerebras.ai/v1/chat/completions","gpt-oss-120b"),
-        ("cerebras","https://api.cerebras.ai/v1/chat/completions","llama3.1-8b"),
-        ("openrouter","https://openrouter.ai/api/v1/chat/completions","meta-llama/llama-3.3-70b-instruct:free"),
-        ("openrouter","https://openrouter.ai/api/v1/chat/completions","google/gemma-3-27b-it:free"),
-    ]
     qisqa=[{"role":x["role"],"content":str(x["content"])[:1500]} for x in tarix[-6:]]
     xabarlar=[{"role":"system","content":system_matn(chat_id)}]+qisqa
-    for nom,manzil,model in tizimlar:
+    manbalar=[("groq","https://api.groq.com/openai/v1"),("cerebras","https://api.cerebras.ai/v1"),("openrouter","https://openrouter.ai/api/v1")]
+    for nom,asos in manbalar:
         if not k.get(nom):
             continue
-        try:
-            javob=_r.post(manzil,headers={"Authorization":"Bearer "+k[nom]},
-                json={"model":model,"messages":xabarlar,"max_tokens":800},timeout=30)
-            data=javob.json()
-            if "choices" not in data:
-                print("API rad:",nom,model,javob.status_code,str(data, flush=True)[:200])
-                continue
-            text=data["choices"][0]["message"]["content"]
-            if text:
-                return text
-        except Exception as e:
-            print("API xato:",nom,model,e)
-            continue
+        modellar=globals().get("_modellar_"+nom)
+        if not modellar:
+            try:
+                r0=_r.get(asos+"/models",headers={"Authorization":"Bearer "+k[nom]},timeout=20)
+                nomlar=[m["id"] for m in r0.json().get("data",[])]
+                modellar=[n for n in nomlar if "llama" in n.lower() or "gpt-oss" in n.lower() or "gemma" in n.lower()]
+                modellar=sorted(set(modellar),reverse=True)[:3]
+            except Exception:
+                modellar=[]
+            globals()["_modellar_"+nom]=modellar
+            print(nom,"modellar:",modellar,flush=True)
+        for model in modellar:
+            try:
+                javob=_r.post(asos+"/chat/completions",headers={"Authorization":"Bearer "+k[nom]},
+                    json={"model":model,"messages":xabarlar,"max_tokens":800},timeout=30)
+                data=javob.json()
+                if "choices" not in data:
+                    print("API rad:",nom,model,javob.status_code,str(data)[:200],flush=True)
+                    continue
+                text=data["choices"][0]["message"]["content"]
+                if text:
+                    return text
+            except Exception as e:
+                print("API xato:",nom,model,e,flush=True)
     return None
+
 def gemini_javob(tarix,matn,chat_id):
     gt=[]
     for x in tarix[-6:]:
@@ -191,8 +196,8 @@ def gemini_javob(tarix,matn,chat_id):
         try:
             r0 = requests.get("https://generativelanguage.googleapis.com/v1beta/models", headers={"x-goog-api-key": GEMINI_KEY}, timeout=20)
             nomlar = [m["name"].split("/")[-1] for m in r0.json().get("models", []) if "generateContent" in m.get("supportedGenerationMethods", [])]
-            modellar = [n for n in nomlar if "flash-lite" in n] + [n for n in nomlar if "flash" in n and "lite" not in n and "image" not in n and "tts" not in n and "live" not in n]
-            modellar = sorted(set(modellar), reverse=True)[:3] or ["gemini-3.5-flash-lite"]
+            modellar = [n for n in nomlar if n.startswith("gemini-") and "flash" in n and not any(x in n for x in ["omni","exp","preview","image","tts","live","audio"])]
+            modellar = sorted(set(modellar), key=lambda n: ("lite" not in n, n), reverse=True)[:3] or ["gemini-3.5-flash-lite"]
         except Exception:
             modellar = ["gemini-3.5-flash-lite"]
         globals()["_gemini_modellar"] = modellar
