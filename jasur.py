@@ -186,7 +186,18 @@ def gemini_javob(tarix,matn,chat_id):
             gt.append({"role":rol,"parts":[{"text":str(x["content"])[:1500]}]})
     if not gt:
         gt=[{"role":"user","parts":[{"text":matn}]}]
-    for model in ["gemini-3.5-flash-lite","gemini-3.8-flash","gemini-3.8-flash"]:
+    modellar = globals().get("_gemini_modellar")
+    if not modellar:
+        try:
+            r0 = requests.get("https://generativelanguage.googleapis.com/v1beta/models", headers={"x-goog-api-key": GEMINI_KEY}, timeout=20)
+            nomlar = [m["name"].split("/")[-1] for m in r0.json().get("models", []) if "generateContent" in m.get("supportedGenerationMethods", [])]
+            modellar = [n for n in nomlar if "flash-lite" in n] + [n for n in nomlar if "flash" in n and "lite" not in n and "image" not in n and "tts" not in n and "live" not in n]
+            modellar = sorted(set(modellar), reverse=True)[:3] or ["gemini-3.5-flash-lite"]
+        except Exception:
+            modellar = ["gemini-3.5-flash-lite"]
+        globals()["_gemini_modellar"] = modellar
+        print("Gemini modellar:", modellar, flush=True)
+    for model in modellar:
         try:
             body={"systemInstruction":{"parts":[{"text":system_matn(chat_id)}]},"contents":gt}
             r=requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",headers={"x-goog-api-key":GEMINI_KEY,"Content-Type":"application/json"},json=body,timeout=60)
