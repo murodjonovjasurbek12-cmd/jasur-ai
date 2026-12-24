@@ -621,7 +621,7 @@ def rasm_tushun(m):
         yuborildi = 0
         for cid in list(hamma_foydalanuvchi()):
             try:
-                bot.send_photo(cid, m.photo[-1].file_id, caption="⚠️ Kechiringlar! Hozir botda texnik ishlar ketayapti, shuning uchun javob bermayapti. Tez orada tuzatib qaytamiz 🙏")
+                bot.send_photo(cid, m.photo[-1].file_id, caption=m.caption.replace("tarqat","").strip() or "Xabar")
                 yuborildi += 1
             except Exception:
                 pass
