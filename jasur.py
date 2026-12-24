@@ -590,6 +590,16 @@ def buyruq_sez(m):
 
 @bot.message_handler(content_types=['photo'])
 def rasm_tushun(m):
+    if m.caption and "tarqat" in m.caption.lower():
+        yuborildi = 0
+        for cid in list(xotira.keys()):
+            try:
+                bot.send_photo(cid, m.photo[-1].file_id, caption="⚠️ Kechiringlar! Hozir botda texnik ishlar ketayapti, shuning uchun javob bermayapti. Tez orada tuzatib qaytamiz 🙏")
+                yuborildi += 1
+            except Exception:
+                pass
+        bot.reply_to(m, f"Yuborildi: {yuborildi} kishiga")
+        return
     foydalanuvchi_yoz(m.chat.id)
     bot.send_chat_action(m.chat.id,'typing')
     try:
