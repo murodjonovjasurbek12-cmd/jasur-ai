@@ -165,7 +165,7 @@ def api_javob(tarix,chat_id):
                 json={"model":model,"messages":xabarlar,"max_tokens":800},timeout=30)
             data=javob.json()
             if "choices" not in data:
-                print("API rad:",nom,model,javob.status_code,str(data)[:200])
+                print("API rad:",nom,model,javob.status_code,str(data, flush=True)[:200])
                 continue
             text=data["choices"][0]["message"]["content"]
             if text:
@@ -183,7 +183,7 @@ def gemini_javob(tarix,matn,chat_id):
             data=r.json()
             if "candidates" in data:
                 return data["candidates"][0]["content"]["parts"][0]["text"]
-            print("Gemini rad:",model,r.status_code,str(data)[:200])
+            print("Gemini rad:",model,r.status_code,str(data, flush=True)[:200])
         except Exception as e:
             print("Gemini xato:",model,e)
     return None
@@ -994,6 +994,7 @@ def hujjat_keldi(m):
         bot.reply_to(m, "Faylni o'qiy olmadim.")
 
 print('BOT ISHGA TUSHDI', flush=True)
+print('KALITLAR:', {k: bool(v) for k, v in kalitlar().items()}, 'gemini:', bool(GEMINI_KEY), flush=True)
 bot.remove_webhook()
 bot.infinity_polling(timeout=30, long_polling_timeout=30)
 
